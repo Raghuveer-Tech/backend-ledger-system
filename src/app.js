@@ -23,7 +23,21 @@ const transactionRoutes = require("./routes/transaction.routes")
  */
 
 app.get("/", (req, res) => {
-    res.send("Ledger Service is up and running")
+    res.json({
+        service: "Backend Ledger",
+        status: "ok",
+        message: "Ledger Service is up and running",
+        apiBase: "/api/",
+        availableEndpoints: [
+            "/api/auth/register",
+            "/api/auth/login",
+            "/api/auth/logout",
+            "/api/accounts",
+            "/api/accounts/balance/:accountId",
+            "/api/transactions",
+            "/api/transactions/system/initial-funds"
+        ]
+    })
 })
 
 const authLimiter = rateLimit({
