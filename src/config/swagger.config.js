@@ -10,12 +10,12 @@ const swaggerOptions = {
     },
     servers: [
       {
-        url: `http://localhost:${process.env.PORT || 8080}`,
-        description: "Local development server",
+        url: "https://backend-ledger-system.onrender.com/",
+        description: "Production server",
       },
       {
-        url: "https://your-production-url.example.com",
-        description: "Production server (replace with Render URL)",
+        url: `http://localhost:${process.env.PORT || 8080}`,
+        description: "Local development server",
       }
     ],
     components: {

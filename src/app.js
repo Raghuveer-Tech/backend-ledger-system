@@ -14,32 +14,7 @@ app.use(express.json()) //req.body data read
 
 app.use(cookieParser());
 
-const swaggerOptions = {
-  definition: {
-    openapi: "3.0.0",
-    info: {
-      title: "Backend Ledger API",
-      version: "1.0.0",
-      description: "A double-entry ledger backend with idempotent transfers, immutable ledger entries, and race-condition-safe concurrent transactions."
-    },
-    servers: [
-      {
-        url: `http://localhost:${process.env.PORT || 8080}`,
-        description: "Local development server"
-      }
-    ],
-    components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: "http",
-          scheme: "bearer",
-          bearerFormat: "JWT"
-        }
-      }
-    }
-  },
-  apis: ["./src/routes/*.js"]
-}
+const swaggerOptions = require("./config/swagger.config")
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions)
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec))
@@ -62,7 +37,7 @@ app.get("/", (req, res) => {
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
