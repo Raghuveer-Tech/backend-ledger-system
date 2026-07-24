@@ -1,461 +1,256 @@
 # 🏦 Backend Ledger System
 
-A **production-grade Node.js + Express + MongoDB** backend implementing a double-entry accounting system for financial transactions. This is NOT a simple CRUD app—it's a robust ledger system with:
+This is a **Node.js + Express + MongoDB** backend that moves money between accounts the way a real bank does. Instead of just changing a "balance" number, every transfer gets written down as two entries in a history log — one entry for the money leaving, one for the money arriving. This is called double-entry accounting.
 
-- ✅ **Double-Entry Accounting**: Every transfer creates immutable DEBIT and CREDIT ledger entries
-- ✅ **Concurrent Safety**: MongoDB snapshot isolation prevents race conditions and double-spend attacks
-- ✅ **Idempotency**: Built-in protection against duplicate transaction processing
-- ✅ **Audit Trail**: Immutable ledger history for full transaction traceability
-- ✅ **Production Security**: JWT auth, rate limiting, input validation, security headers
-- ✅ **Professional Documentation**: Swagger UI + Public Postman collections
+- ✅ **Double-Entry Accounting** — every transfer writes one DEBIT (money out) and one CREDIT (money in), and neither can ever be changed later
+- ✅ **Safe with Many Requests at Once** — special database transactions stop two transfers from taking the same money twice
+- ✅ **Idempotency** — if the same request gets sent twice by accident, it only happens once
+- ✅ **Audit Trail** — every entry stays in the database forever, so you can always check the full history
+- ✅ **Security** — login with JWT, a limit on login attempts, checks on all incoming data, and safe HTTP headers
+- ✅ **Docs** — Swagger page and public Postman collections to test the API
 
-### 🔗 Live Links
-- **🌐 Production API**: https://backend-ledger-system.onrender.com/
-- **📖 Production Swagger**: https://backend-ledger-system.onrender.com/api-docs
-- **💻 Local Development**: `http://localhost:3000/api-docs`
+---
 
-### 📚 Additional Resources
-- **GitHub Repository**: [backend-ledger](https://github.com/yourusername/backend-ledger)
-- **Postman Collections** (Public, Ready to Test): 
-  - [System User](https://documenter.getpostman.com/view/56055617/2sBY4QsevU)
-  - [User A](https://documenter.getpostman.com/view/56055617/2sBY4QsevV)
-  - [User B](https://documenter.getpostman.com/view/56055617/2sBY4QsevX)
+## 🔗 Live Links
+
+| What | Link |
+|---|---|
+| Live API | https://backend-ledger-system.onrender.com/ |
+| Live API docs | https://backend-ledger-system.onrender.com/api-docs |
+| Local API docs | http://localhost:8080/api-docs |
+| Code | https://github.com/Raghuveer-Tech/backend-ledger-system |
+
+**Postman collections (public, ready to use):**
+[System User](https://documenter.getpostman.com/view/56055617/2sBY4QsevU) · [User A](https://documenter.getpostman.com/view/56055617/2sBY4QsevV) · [User B](https://documenter.getpostman.com/view/56055617/2sBY4QsevX)
+
+---
 
 ## 🚀 Quick Start
 
-### Local Development
 ```bash
-# 1. Clone & install
-git clone <repo>
-cd backend-ledger
+git clone https://github.com/Raghuveer-Tech/backend-ledger-system.git
+cd backend-ledger-system
 npm install
-
-# 2. Configure .env
-# Create .env with MONGO_URI, JWT_SECRET, EMAIL credentials, PORT=3000
-
-# 3. Start server
+# now make a .env file — see the Setup section below
 npm run dev
-
-# 4. Open in browser
-# http://localhost:3000/ → Automatically redirects to Swagger UI
-# http://localhost:3000/api-docs → Interactive API documentation
 ```
 
-### Production (Live)
-```
-🌐 Visit: https://backend-ledger-system.onrender.com/
-   ↓ (auto-redirects to)
-📖 Swagger UI: https://backend-ledger-system.onrender.com/api-docs
-```
+Open `http://localhost:8080/` in your browser. It will jump straight to the API docs page.
 
-**Public Collections Ready:**
-- [System User Workflows](https://documenter.getpostman.com/view/56055617/2sBY4QsevU)
-- [User A Testing](https://documenter.getpostman.com/view/56055617/2sBY4QsevV)
-- [User B Testing](https://documenter.getpostman.com/view/56055617/2sBY4QsevX)
+> If you don't set `PORT` in your `.env` file, the app uses **8080** by default.
 
 ---
 
-## 🎯 Why This Project Matters
+## 🎯 Why This Project Is Worth Showing
 
-**For Hiring Managers / Technical Interviews:**
-- This is **NOT a standard CRUD app** — it's an advanced financial systems project
-- Demonstrates understanding of:
-  - **Distributed systems**: Race condition prevention, snapshot isolation, MVCC
-  - **Financial databases**: Double-entry accounting, immutable audit trails
-  - **Production-grade code**: Error handling, validation, security, monitoring readiness
-  - **API design**: JWT auth, idempotency, scalable transaction processing
-- **Real-world applicability**: These patterns are used in payment processors, banking systems, and fintech applications
-- **Well-documented**: Swagger UI + Public Postman collections = Easy to understand & test
-- **Ready for production**: All 5 critical fixes implemented for financial transaction safety
+This isn't just a basic app with a login form. It's built to solve real problems that banks and payment apps have to deal with.
 
-**Interview Talking Points:**
-- *"How do you prevent double-spend in concurrent transactions?"* → Snapshot isolation + lockVersion
-- *"Design a ledger system that handles failures gracefully"* → Double-entry + idempotency keys
-- *"How do you ensure data consistency?"* → MongoDB transactions + immutable entries
-- *"Non-functional requirements for payment processing?"* → Rate limiting, encryption, audit trail
+**It shows I know how to:**
+- Stop two requests from grabbing the same money at the same time
+- Use double-entry accounting so the money trail is always honest and can be checked
+- Handle errors in one clean place instead of everywhere
+- Check every request before it touches the database
+- Let a user log in with either a cookie (for websites) or a token (for apps)
 
 ---
 
-## Tech Stack
+## Tools Used (and What Each One Does)
 
-- Node.js v18+
-- Express v4.18
-- MongoDB v5.0+
-- Mongoose v9.8
-- JSON Web Tokens (`jsonwebtoken@^9.0.3`)
-- Zod (`zod@^3.23.2`) — request validation
-- Nodemailer (`nodemailer@^9.0.3`) — email notifications
-- bcryptjs (`bcryptjs@^3.0.3`) — password hashing
-- Helmet (`helmet@^7.0.0`) — security headers
-- express-rate-limit (`express-rate-limit@^6.10.0`) — rate limiting
-- express-async-errors (`express-async-errors@^3.1.1`) — global error handler
-- swagger-jsdoc + swagger-ui-express — API documentation
-- cookie-parser (`cookie-parser@^1.4.7`)
-- dotenv (`dotenv@^17.4.2`)
-
-## 📚 Complete API Documentation
-
-### 🌐 Interactive Swagger UI
-
-| Environment | URL |
+| Tool | What it's for |
 |---|---|
-| **Production** (Live) | https://backend-ledger-system.onrender.com/api-docs |
-| **Local Development** | http://localhost:3000/api-docs |
-| **Home Route** (auto-redirects) | http://localhost:3000/ |
+| `express` | Runs the web server and handles all the API routes |
+| `mongoose` | Talks to MongoDB — defines the data shapes and handles transactions |
+| `jsonwebtoken` | Creates and checks login tokens (JWT) |
+| `bcryptjs` | Turns passwords into a hash so real passwords are never stored |
+| `bcrypt` | Installed in the project but not actually used — `bcryptjs` does the real work |
+| `zod` | Checks that incoming data (like a transfer request) looks correct |
+| `cookie-parser` | Reads the login token from a browser cookie |
+| `helmet` | Adds safety headers to every response |
+| `express-rate-limit` | Blocks someone from trying to log in too many times too fast |
+| `express-async-errors` | Catches errors automatically so the server doesn't crash |
+| `nodemailer` | Sends emails (like "your transfer went through") |
+| `swagger-jsdoc` + `swagger-ui-express` | Builds and shows the API docs page |
+| `dotenv` | Loads secret settings from the `.env` file |
+| `nodemon` | Restarts the server automatically while coding |
 
-### Postman Collections (Public)
+---
 
-All collections are **public** and fully functional with request examples:
+## Why Certain Choices Were Made
 
-| Collection | Purpose | Link |
-|---|---|---|
-| **System User** | Initialize system, create accounts, provide initial funds | [View](https://documenter.getpostman.com/view/56055617/2sBY4QsevU) |
-| **User A** | Register, login, create account, check balance, transfer funds | [View](https://documenter.getpostman.com/view/56055617/2sBY4QsevV) |
-| **User B** | Test inter-user transfers, concurrent transactions, edge cases | [View](https://documenter.getpostman.com/view/56055617/2sBY4QsevX) |
+**Why MongoDB, and not a normal SQL database?**
+MongoDB doesn't lock rows the same way SQL does, so this project adds its own safety check (a number called `lockVersion`) to catch two transfers happening at the exact same time. MongoDB was picked because it's fast to build with, and the code handles the tricky safety part itself instead of leaning on the database for it.
 
-**How to Use Postman Collections:**
-1. Click the "View" link above
-2. Click "**Run in Postman**" button (top right)
-3. Set environment variable: 
-   - **Local**: `base_url = http://localhost:3000`
-   - **Production**: `base_url = https://backend-ledger-system.onrender.com`
-4. Run requests in sequence (auth flow → accounts → transactions)
-5. View live responses and examples
+**Why not just store one "balance" number per account?**
+Because a single number can get out of sync if something goes wrong halfway through. Instead, the balance is worked out by adding up every entry in the history log. This means nothing can go missing without leaving a trace, and the balance can never "drift" from what actually happened.
 
+**Why send the login token in two places (a cookie AND the response)?**
+Websites like using cookies. Mobile apps and other programs like grabbing the token directly. Sending both means the same login system works for everyone.
 
-## �📊 Database Schema & Data Models
-
-### User Model
-```javascript
-{
-  _id: ObjectId,
-  email: String (unique),
-  password: String (hashed with bcrypt),
-  name: String,
-  systemUser: Boolean (false by default, only for system account),
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Account Model
-```javascript
-{
-  _id: ObjectId,
-  user: ObjectId (ref: User),           // Account owner
-  status: String (ACTIVE|FROZEN|CLOSED), // Account status
-  currency: String (default: INR),       // Currency code
-  createdAt: Date,
-  updatedAt: Date,
-  
-  // Methods:
-  getBalance(options) // Aggregates ledger entries to calculate balance
-}
-```
-
-### Ledger Model (Immutable - Core of Double-Entry System)
-```javascript
-{
-  _id: ObjectId,
-  account: ObjectId (ref: Account),     // Which account this entry belongs to
-  amount: Number,                        // Amount of transaction
-  transaction: ObjectId (ref: Transaction),
-  type: String (DEBIT|CREDIT),           // Entry type
-  immutable: true                        // Cannot be modified/deleted after creation
-}
-```
-
-### Transaction Model
-```javascript
-{
-  _id: ObjectId,
-  fromAccount: ObjectId (ref: Account),
-  toAccount: ObjectId (ref: Account),
-  amount: Number,
-  status: String (PENDING|COMPLETED|FAILED|REVERSED),
-  idempotencyKey: String (unique),       // Prevents duplicate transfers
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-## 💡 Transaction & Ledger Flow Example
-
-### Step-by-Step: Transfer ₹100 from Account A to Account B
-
-**Request:**
-```json
-POST /api/transactions
-{
-  "fromAccount": "6789abc...",
-  "toAccount": "1234def...",
-  "amount": 100,
-  "idempotencyKey": "txn-user-2026-07-24-001"
-}
-```
-
-**Database Changes:**
-
-**1. Transaction Created (status: PENDING)**
-```javascript
-{
-  _id: ObjectId("5555abc..."),
-  fromAccount: ObjectId("6789abc..."),
-  toAccount: ObjectId("1234def..."),
-  amount: 100,
-  status: "PENDING"
-}
-```
-
-**2. DEBIT Ledger Entry (Account A loses ₹100)**
-```javascript
-{
-  _id: ObjectId("7777aaa..."),
-  account: ObjectId("6789abc..."),      // Account A
-  amount: 100,
-  transaction: ObjectId("5555abc..."),
-  type: "DEBIT"
-}
-```
-
-**3. CREDIT Ledger Entry (Account B gains ₹100)**
-```javascript
-{
-  _id: ObjectId("8888bbb..."),
-  account: ObjectId("1234def..."),      // Account B
-  amount: 100,
-  transaction: ObjectId("5555abc..."),
-  type: "CREDIT"
-}
-```
-
-**4. Transaction Marked COMPLETED**
-```javascript
-{
-  _id: ObjectId("5555abc..."),
-  status: "COMPLETED"
-}
-```
-
-### Balance Calculation (Using MongoDB Aggregation)
-
-**Account A Balance:**
-```
-All DEBIT entries: 100 (from above transfer)
-All CREDIT entries: 250 (from other deposits)
-Balance = Credit - Debit = 250 - 100 = 150
-```
-
-**Account B Balance:**
-```
-All DEBIT entries: 50 (from other transfers)
-All CREDIT entries: 100 + 200 = 300 (including this transfer)
-Balance = Credit - Debit = 300 - 50 = 250
-```
-
-**API Response:**
-```json
-{
-  "message": "Transaction completed successfully",
-  "transaction": {
-    "_id": "5555abc...",
-    "fromAccount": "6789abc...",
-    "toAccount": "1234def...",
-    "amount": 100,
-    "status": "COMPLETED",
-    "idempotencyKey": "txn-user-2026-07-24-001",
-    "createdAt": "2026-07-24T10:30:00Z",
-    "updatedAt": "2026-07-24T10:30:02Z"
-  }
-}
-```
-
-### Why Double-Entry?
-
-```
-Traditional approach (Wrong):
-  Transfer ₹100 → Account A: balance -= 100, Account B: balance += 100
-  Problem: If process crashes between updates, ledger is inconsistent
-
-Double-Entry approach (Correct):
-  Transfer ₹100 → Create DEBIT ledger entry (Account A)
-                → Create CREDIT ledger entry (Account B)
-  Always: Sum(All DEBITS) = Sum(All CREDITS)
-  Immutable history prevents tampering
-```
-
-## 🔒 Race Condition Prevention
-
-**Without Snapshot Isolation (Vulnerable):**
-```
-Request 1: Transfer ₹100 (Account A balance: ₹100)
-  → Read balance: ₹100 ✓
-  
-Request 2: Transfer ₹100 (same account, concurrent)
-  → Read balance: ₹100 ✓ (reads same state)
-  
-Request 1: Create entries, deduct ₹100 → Balance now: ₹0
-Request 2: Create entries, deduct ₹100 → Balance now: -₹100 ✗ (Double-spend!)
-```
-
-**With Snapshot Isolation (Secure):**
-```
-Request 1: Start transaction (snapshot)
-Request 2: Start transaction (snapshot at t+10ms)
-  → Both read: ₹100 ✓
-
-Request 1: Commits (modifies ledger) at t=50ms
-Request 2: Tries to commit
-  → WriteConflict detected!
-  → Retry with new snapshot
-  → Read balance: ₹0
-  → Check: 0 < 100 ✗
-  → Reject: Insufficient balance
-  
-Result: Safe! No double-spend.
-```
-
+---
 
 ## Project Structure
 
-- `src/controllers` — HTTP request handlers and business workflows for auth, accounts, and transactions
-- `src/models` — Mongoose schemas for users, accounts, ledger entries, transactions, and JWT blacklist storage
-- `src/routes` — Express route definitions for auth, account, and transaction endpoints
-- `src/middleware` — authentication, authorization, request validation, and security middleware
-- `src/services` — shared logic such as authenticated account balance lookup
-- `src/config` — MongoDB connection setup and application constants
+```
+src/
+├── app.js              # sets up the server, security, docs page, and routes
+├── controllers/
+│   ├── auth.controller.js         # sign up, log in, log out
+│   ├── account.controller.js      # create/list accounts, check balance
+│   └── transaction.controller.js  # transfer money, add starting funds
+├── models/
+│   ├── user.model.js        # user info + password hashing
+│   ├── account.model.js     # accounts + balance calculation
+│   ├── ledger.model.js      # the history log entries (can't be edited)
+│   ├── transaction.model.js # each transfer's details and status
+│   └── blackList.model.js   # logged-out tokens that are no longer valid
+├── routes/           # connects each URL to the right controller
+├── middleware/
+│   ├── auth.middleware.js       # checks if you're logged in
+│   └── validate.middleware.js   # checks if your request data is valid
+├── services/
+│   ├── account.service.js  # helper for looking up an account's balance
+│   └── email.service.js    # sends all the emails
+└── config/
+    ├── db.config.js        # connects to the database
+    ├── constants.js        # a list of possible transfer statuses
+    └── swagger.config.js   # sits in the project but isn't actually used (see below)
+```
 
-## Key Features
-
-- Double-entry ledger accounting with separate `DEBIT` and `CREDIT` ledger entries per transfer
-- Idempotency-key duplicate protection for transfer retry safety
-- Immutable ledger history enforced at the schema layer
-- JWT authentication with logout invalidation via token blacklist
-- MongoDB transactions using snapshot isolation to keep transfer operations atomic
-- Optimistic locking via `lockVersion` on accounts to detect and retry concurrent transfer conflicts
-- Zod validation for request payloads
-- Centralized Express error handling
-- Rate limiting applied to auth routes
-- Helmet security headers enabled globally
-
-## API Endpoints
-
-| Method | Path | Auth Required | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | No | Create a new user account and return a JWT cookie + token |
-| POST | `/api/auth/login` | No | Authenticate a user and return a JWT cookie + token |
-| POST | `/api/auth/logout` | No | Invalidate a JWT by blacklisting it and clearing the cookie |
-| POST | `/api/accounts` | Yes | Create a new account for the authenticated user |
-| GET | `/api/accounts` | Yes | List all accounts owned by the authenticated user |
-| GET | `/api/accounts/balance/:accountId` | Yes | Return the derived balance for the specified user-owned account |
-| POST | `/api/transactions` | Yes | Create a transfer with double-entry ledger entries |
-| POST | `/api/transactions/system/initial-funds` | Yes (system user only) | Create a system-funded initial transfer |
-
-## ⚙️ Production Fixes Implemented
-
-This project includes **5 critical production-grade improvements** for financial systems:
-
-### 1. 🔐 Race Condition Prevention (Snapshot Isolation)
-**Problem**: Concurrent transfers from same account could cause double-spend.  
-**Solution**: 
-- MongoDB snapshot transactions with `readConcern: "snapshot"` and `writeConcern: "majority"`
-- `executeTransactionWithRetry()` wrapper with auto-retry on transient errors (max 3 retries)
-- Balance reads within transaction context via session parameter
-- **Result**: Concurrent requests safely detected and retried; no data corruption
-
-### 2. 🛡️ Global Error Handling
-**Problem**: Unhandled async errors could crash server; inconsistent error responses.  
-**Solution**:
-- `express-async-errors` middleware wraps all async handlers
-- Centralized error middleware returns consistent JSON: `{ message, status }`
-- **Result**: 100% exception safety; no silent crashes
-
-### 3. ⚡ Non-Blocking Email (Fire-and-Forget)
-**Problem**: Email send failures blocked transaction API response.  
-**Solution**:
-- Changed `await emailService.send()` to `.catch(err => console.error())`
-- Email failures logged but never block API responses
-- **Result**: API latency unaffected by email service failures
-
-### 4. ✅ Input Validation (Zod Schemas)
-**Problem**: Manual validation scattered across controllers; vulnerable to injection.  
-**Solution**:
-- Centralized Zod schemas: `registerSchema`, `loginSchema`, `createTransactionSchema`
-- Reusable `validate(schema)` middleware factory
-- Applied to all protected endpoints
-- **Result**: Single source of truth; consistent 400 errors on invalid input
-
-### 5. 🔒 Security Middleware
-**Problem**: No protection against common attacks (XSS, CSRF, brute-force).  
-**Solution**:
-- `helmet()` globally for security headers (XSS, clickjacking, etc.)
-- `express-rate-limit` on auth routes: max 5 requests per 15 minutes per IP
-- **Result**: Production-grade security posture
+The code is split into clear layers: a request comes in through a **route**, gets checked by **middleware**, then a **controller** runs the actual logic, using **models** to read and write the database.
 
 ---
 
-## Setup Instructions
+## The Data (Database Models)
 
-1. Clone the repository.
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Create a `.env` file containing at least:
-   - `MONGO_URI` — MongoDB connection string
-   - `JWT_SECRET` — secret used to sign JWTs
-   - `TRANSACTION_DELAY_MS` — optional delay for transfer simulation
-   - `EMAIL_USER` — Gmail address used to send notification emails
-   - `CLIENT_ID` — Gmail OAuth2 client ID
-   - `CLIENT_SECRET` — Gmail OAuth2 client secret
-   - `REFRESH_TOKEN` — Gmail OAuth2 refresh token
-4. Start the server:
-   ```bash
-   npm start
-   ```
-5. For development with automatic restart:
-   ```bash
-   npm run dev
-   ```
+**User**
+- `email` — must be unique, always saved in lowercase
+- `name` — required
+- `password` — must be at least 8 characters, saved as a hash (never as plain text)
+- `systemUser` — true/false; marks the one special account that's allowed to add starting funds to other accounts
 
-### Environment Variables Used
+**Account**
+- `user` — who owns this account
+- `lockVersion` — a number that goes up by 1 every time this account is used in a transfer, so the database can catch two transfers happening at once
+- `status` — `ACTIVE`, `FROZEN`, or `CLOSED`
+- `currency` — defaults to `INR`
+- `getBalance()` — a function that adds up the history log to work out the current balance
 
-- `MONGO_URI` — used by `src/config/db.config.js` to connect to MongoDB
-- `JWT_SECRET` — used by `src/controllers/auth.controller.js` and `src/middleware/auth.middleware.js`
-- `TRANSACTION_DELAY_MS` — used by `src/controllers/transaction.controller.js` to delay ledger entry creation for simulation
-- `EMAIL_USER`, `CLIENT_ID`, `CLIENT_SECRET`, `REFRESH_TOKEN` — used by `src/services/email.service.js` for Nodemailer Gmail OAuth2 email delivery
+**Ledger** — the history log, and it can never be changed once written
+- `account`, `amount`, `transaction` (which transfer it belongs to), `type` (`DEBIT` or `CREDIT`)
+- The code literally blocks any attempt to update or delete an entry — it throws an error if you try
 
-## 📖 Documentation & Resources
+**Transaction**
+- `fromAccount`, `toAccount`, `amount`
+- `status` — `PENDING`, `COMPLETED`, `FAILED`, or `REVERSED`
+- `idempotencyKey` — a unique ID for the request, so sending it twice by accident is safe
 
-### 🔗 Live Links
-- **🌐 Production API**: https://backend-ledger-system.onrender.com/
-- **📖 Production Swagger**: https://backend-ledger-system.onrender.com/api-docs
-- **💻 Local Development**: `http://localhost:3000/api-docs`
+**TokenBlacklist**
+- Stores login tokens that were logged out, so they stop working right away
+- These get auto-deleted from the database after 3 days, which is how long a token lasts anyway
 
-### 📚 Additional Resources
-- **GitHub Repository**: [backend-ledger](https://github.com/yourusername/backend-ledger)
-- **Postman Collections** (Public, Ready to Test): 
-  - [System User](https://documenter.getpostman.com/view/56055617/2sBY4QsevU)
-  - [User A](https://documenter.getpostman.com/view/56055617/2sBY4QsevV)
-  - [User B](https://documenter.getpostman.com/view/56055617/2sBY4QsevX)
+---
 
-## Engineering Highlights
+## API Endpoints
 
-- **Double-Entry Bookkeeping**: Each transfer writes separate DEBIT and CREDIT ledger entries for audit trail
-- **Idempotency Keys**: Prevents duplicate processing when clients retry; safe for financial systems
-- **Immutable History**: Ledger entries cannot be modified/deleted after creation (enforced at schema level)
-- **Snapshot Isolation**: MVCC-style transactions prevent race conditions without blocking reads
-- **Optimistic Locking**: `lockVersion` on accounts detects concurrent conflicts before commit
-- **Fire-and-Forget Emails**: Non-critical side effects don't block API responses
-- **Production Security**: Rate limiting, helmet headers, JWT with HttpOnly cookies, bcrypt hashing
+| Method | Path | Login Needed? | What It Does |
+|---|---|---|---|
+| POST | `/api/auth/register` | No | Make a new account, hash the password, log you in |
+| POST | `/api/auth/login` | No | Check your password and log you in |
+| POST | `/api/auth/logout` | No | Blacklist your token so it stops working |
+| POST | `/api/accounts` | Yes | Create a new money account for you |
+| GET | `/api/accounts` | Yes | Show all of your accounts |
+| GET | `/api/accounts/balance/:accountId` | Yes | Show the balance of one of your accounts |
+| POST | `/api/transactions` | Yes | Send money from one account to another |
+| POST | `/api/transactions/system/initial-funds` | Yes, system account only | Add starting money to an account |
 
-## Known Limitations & Future Enhancements
+Login tokens last 3 days. You can only try to log in 5 times every 15 minutes from the same IP address.
 
-- ❌ No automated test suite (unit/integration tests)
-- ❌ No admin API to promote users to system user (manual DB update required)
-- ❌ No transaction reversal or refund flow
-- ❌ No pagination for account/ledger results
-- ❌ No CI/CD or containerization (Docker)
-- ❌ No monitoring/logging infrastructure (APM)
+---
 
-**These are intentional for a focused project scope and could be added as needed.**
+## How a Transfer Actually Works, Step by Step
+
+1. Check the request data is valid
+2. Look up both accounts, and make sure you actually own the account you're sending from
+3. Make sure both accounts are `ACTIVE`
+4. Check if this exact request (same idempotency key) already ran — if it did, just return that old result instead of doing it again
+5. Start a database transaction — this makes sure everything below either all happens, or none of it does
+6. Bump up the sender's `lockVersion` by 1 — this is the trick that stops two transfers from racing each other
+7. Add up the sender's history log to get their real current balance
+8. If there isn't enough money, stop here and send back an error
+9. Save a new transfer record marked `PENDING`
+10. Write the DEBIT entry (money leaving the sender)
+11. Wait a little bit if `TRANSACTION_DELAY_MS` is set (see the warning below)
+12. Write the CREDIT entry (money arriving for the receiver)
+13. Mark the transfer as `COMPLETED`
+14. Save everything for real (commit the transaction)
+15. Send a "your transfer worked" email — but don't wait around for the email to actually send before replying to the user
+
+---
+
+## How This Stops Money Being Spent Twice
+
+Imagine two transfer requests hit the same account at almost the exact same second. Without any protection, both could check the balance, both see "yes there's enough money," and both go through — even though there wasn't really enough for both. That's called double-spending.
+
+**How this project stops it:**
+- Every transfer runs inside a database transaction that gets a clean, consistent snapshot of the data
+- Bumping up `lockVersion` inside that transaction means MongoDB notices if two transfers are touching the same account at once
+- Whichever transfer loses that race gets an error and is stopped — it does **not** quietly try again on its own
+- The person (or app) making that request has to send it again themselves
+
+**Being honest here:** there is no auto-retry code in this project. Some earlier docs claimed there was a special retry function — that was wrong. If a transfer loses the race, it just fails, and it's up to the caller to try again.
+
+---
+
+## Security
+
+- Every protected route checks your login token, whether it's in a cookie or in the request header
+- Logging out blacklists your token so it can't be reused
+- Passwords are always hashed before being saved
+- Login attempts are limited to 5 every 15 minutes per IP address
+- Helmet adds safe security headers to every response
+- All incoming data is checked with Zod before anything happens with it
+- You can only send money from an account you own
+- Only a special "system" account can add starting funds to other accounts
+
+---
+
+## Setup
+
+1. Clone the project and run `npm install`
+2. Make a `.env` file:
+
+```
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+PORT=8080                     # optional, uses 8080 if you skip this
+TRANSACTION_DELAY_MS=0        # optional — see the warning below
+EMAIL_USER=your_gmail_address
+CLIENT_ID=gmail_oauth2_client_id
+CLIENT_SECRET=gmail_oauth2_client_secret
+REFRESH_TOKEN=gmail_oauth2_refresh_token
+```
+
+3. Run `npm start` (or `npm run dev` so it restarts itself while you code)
+
+> ⚠️ **Watch out:** if you don't set `TRANSACTION_DELAY_MS`, every single transfer will pause for **15 seconds** in the middle. This was probably added on purpose to make it easier to test what happens when two transfers race each other. Set it to `0` if you want normal, fast responses.
+
+---
+
+## What's Not Built Yet (On Purpose)
+
+- No automated tests
+- No auto-retry when a transfer loses a race — the caller has to try again
+- There's a `swagger.config.js` file that isn't actually used anywhere — small leftover cleanup item
+- No way to make someone a system user except by editing the database directly
+- No way to undo or refund a transfer
+- No pagination when listing accounts or history
+- No CI/CD or Docker setup
+- If an email fails to send, it just gets logged — nothing tells the user
+
+These were left out on purpose to keep the project focused on the ledger and safety logic — not because they were forgotten.
+
+---
+
+## License
+
+MIT
