@@ -1,6 +1,5 @@
 const mongoose = require("mongoose")
 
-
 function connecteToDb() {
     mongoose.connect(process.env.MONGO_URI)
         .then(() => {

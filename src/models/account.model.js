@@ -2,17 +2,17 @@ const mongoose = require("mongoose")
 const ledgerModel = require("./ledger.model")
 
 const accountSchema = new mongoose.Schema({
-    user:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"user", 
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "user",
         required: [true, "Account must be associted with a user"],
-        index:true
+        index: true
     },
     lockVersion: {
         type: Number,
         default: 0
     },
-   status: {
+    status: {
         type: String,
         enum: {
             values: ["ACTIVE", "FROZEN", "CLOSED"],
@@ -20,21 +20,16 @@ const accountSchema = new mongoose.Schema({
         },
         default: "ACTIVE"
     },
-    currency:{
-        type:String,
+    currency: {
+        type: String,
         required: [true, "Currency is required for creating an account"],
-        default:"INR"
+        default: "INR"
     }
 }, {
-    timestamps:true
+    timestamps: true
 })
 
-accountSchema.index({user:1, status:1}) //compound index
-
-
-/**
- * 
- */
+accountSchema.index({ user: 1, status: 1 }) //compound index
 
 accountSchema.methods.getBalance = async function (options = {}) {
     const { session } = options
@@ -47,7 +42,7 @@ accountSchema.methods.getBalance = async function (options = {}) {
                 totalDebit: {
                     $sum: {
                         $cond: [
-                            { $eq: [ "$type", "DEBIT" ] },
+                            { $eq: ["$type", "DEBIT"] },
                             "$amount",
                             0
                         ]
@@ -56,7 +51,7 @@ accountSchema.methods.getBalance = async function (options = {}) {
                 totalCredit: {
                     $sum: {
                         $cond: [
-                            { $eq: [ "$type", "CREDIT" ] },
+                            { $eq: ["$type", "CREDIT"] },
                             "$amount",
                             0
                         ]
@@ -67,7 +62,7 @@ accountSchema.methods.getBalance = async function (options = {}) {
         {
             $project: {
                 _id: 0,
-                balance: { $subtract: [ "$totalCredit", "$totalDebit" ] }
+                balance: { $subtract: ["$totalCredit", "$totalDebit"] }
             }
         }
     ], { session })
@@ -76,15 +71,9 @@ accountSchema.methods.getBalance = async function (options = {}) {
         return 0
     }
 
-    return balanceData[ 0 ].balance
+    return balanceData[0].balance
 
 }
-
-
-
-
-
-
 
 const accountModel = mongoose.model("account", accountSchema)
 

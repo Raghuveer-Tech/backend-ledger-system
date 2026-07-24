@@ -9,6 +9,18 @@ A **production-grade Node.js + Express + MongoDB** backend implementing a double
 - ✅ **Production Security**: JWT auth, rate limiting, input validation, security headers
 - ✅ **Professional Documentation**: Swagger UI + Public Postman collections
 
+### 🔗 Live Links
+- **🌐 Production API**: https://backend-ledger-system.onrender.com/
+- **📖 Production Swagger**: https://backend-ledger-system.onrender.com/api-docs
+- **💻 Local Development**: `http://localhost:3000/api-docs`
+
+### 📚 Additional Resources
+- **GitHub Repository**: [backend-ledger](https://github.com/yourusername/backend-ledger)
+- **Postman Collections** (Public, Ready to Test): 
+  - [System User](https://documenter.getpostman.com/view/56055617/2sBY4QsevU)
+  - [User A](https://documenter.getpostman.com/view/56055617/2sBY4QsevV)
+  - [User B](https://documenter.getpostman.com/view/56055617/2sBY4QsevX)
+
 ## 🚀 Quick Start
 
 ### Local Development

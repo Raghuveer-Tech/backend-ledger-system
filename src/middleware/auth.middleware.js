@@ -2,25 +2,25 @@ const userModel = require("../models/user.model");
 const jwt = require("jsonwebtoken")
 const tokenBlackListModel = require("../models/blackList.model")
 
-async function authMiddleware(req, res, next){
+async function authMiddleware(req, res, next) {
     const token = req.cookies.token || req.headers.authorization?.split(" ")[1]
 
-    if(!token){
+    if (!token) {
         return res.status(401).json({
             message: "Unauthorized access, token is missing"
         })
     }
 
-    const isTokenBlacklisted = await tokenBlackListModel.findOne({token})
+    const isTokenBlacklisted = await tokenBlackListModel.findOne({ token })
 
-    if(isTokenBlacklisted){
+    if (isTokenBlacklisted) {
         return res.status(401).json({
             message: "Unauthorized access, token is blacklisted"
         })
     }
 
 
-    try{
+    try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET)
 
         const user = await userModel.findById(decoded.userId)
@@ -34,19 +34,16 @@ async function authMiddleware(req, res, next){
         req.user = user
         return next()
 
-    }catch(err){
+    } catch (err) {
         return res.status(401).json({
             message: "Unauthorized access, token is Invaild"
         })
     }
 }
 
-
-
-
 async function authSystemUserMiddleware(req, res, next) {
 
-    const token = req.cookies.token || req.headers.authorization?.split(" ")[ 1 ]
+    const token = req.cookies.token || req.headers.authorization?.split(" ")[1]
 
     if (!token) {
         return res.status(401).json({
@@ -54,15 +51,15 @@ async function authSystemUserMiddleware(req, res, next) {
         })
     }
 
-    const isTokenBlacklisted = await tokenBlackListModel.findOne({token})
+    const isTokenBlacklisted = await tokenBlackListModel.findOne({ token })
 
-    if(isTokenBlacklisted){
+    if (isTokenBlacklisted) {
         return res.status(401).json({
             message: "Unauthorized access, token is blacklisted"
         })
     }
 
-    
+
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET)

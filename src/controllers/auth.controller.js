@@ -22,24 +22,22 @@ const loginSchema = z.object({
     password: z.string().min(8)
 })
 
-
-
 /** 
 * - user register
 * - POST /api/auth/register
 */
 
-async function userRegisterController(req, res){ 
-    const {email, password, name} = req.body
+async function userRegisterController(req, res) {
+    const { email, password, name } = req.body
 
     const isExists = await userModel.findOne({
-        email:email
+        email: email
     })
 
-    if(isExists){
+    if (isExists) {
         return res.status(422).json({
             message: "User already exists with email.",
-            status : "failed"
+            status: "failed"
         })
     }
 
@@ -48,14 +46,14 @@ async function userRegisterController(req, res){
         email, password, name
     })
 
-    const token = jwt.sign({userId:user._id}, process.env.JWT_SECRET, {expiresIn : "3d"})
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: "3d" })
 
     res.cookie("token", token, authCookieOptions)
     res.status(201).json({
-        user:{
-            _id:user._id,
-            email:user.email,
-            name:user.name
+        user: {
+            _id: user._id,
+            email: user.email,
+            name: user.name
         },
         token
     })
@@ -65,43 +63,41 @@ async function userRegisterController(req, res){
     })
 }
 
-
-
 /**
  * - User Login Controller
  * - POST /api/auth/login
  */
 
 async function userLoginController(req, res) {
-    const {email, password} = req.body
+    const { email, password } = req.body
 
-    const user = await userModel.findOne({email}).select("+password")
+    const user = await userModel.findOne({ email }).select("+password")
 
-    if(!user){
+    if (!user) {
         return res.status(401).json({
-            message:"Email or password is Invaild"
+            message: "Email or password is Invaild"
         })
     }
 
-   const isVaildPassword = await user.comparePassword(password)
+    const isVaildPassword = await user.comparePassword(password)
 
-   if(!isVaildPassword){
-    return res.status(401).json({
-        message: "Email or password is Invaild"
+    if (!isVaildPassword) {
+        return res.status(401).json({
+            message: "Email or password is Invaild"
+        })
+    }
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: "3d" })
+
+    res.cookie("token", token, authCookieOptions)
+    res.status(200).json({
+        user: {
+            _id: user._id,
+            email: user.email,
+            name: user.name
+        },
+        token
     })
-   }
-
-   const token = jwt.sign({userId:user._id}, process.env.JWT_SECRET, {expiresIn: "3d"})
-
-   res.cookie("token", token, authCookieOptions)
-   res.status(200).json({
-    user: {
-        _id:user._id,
-        email:user.email,
-        name:user.name
-    },
-    token
-   })
 }
 
 
@@ -111,7 +107,7 @@ async function userLoginController(req, res) {
  * - POST /api/auth/logout
   */
 async function userLogoutController(req, res) {
-    const token = req.cookies.token || req.headers.authorization?.split(" ")[ 1 ]
+    const token = req.cookies.token || req.headers.authorization?.split(" ")[1]
 
     if (!token) {
         return res.status(200).json({
@@ -132,9 +128,6 @@ async function userLogoutController(req, res) {
     })
 
 }
-
-
-
 
 module.exports = {
     userRegisterController,

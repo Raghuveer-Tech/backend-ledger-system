@@ -2,42 +2,41 @@ const mongoose = require("mongoose")
 
 const transactionSchema = new mongoose.Schema({
 
-    fromAccount:{
+    fromAccount: {
         type: mongoose.Schema.Types.ObjectId,
-        ref : "account",
+        ref: "account",
         required: [true, "Transaction must be associated with a from account"],
-        index : true
+        index: true
     },
-    toAccount:{
+    toAccount: {
         type: mongoose.Schema.Types.ObjectId,
-        ref : "account",
+        ref: "account",
         required: [true, "Transaction must be associated with a to account"],
-        index : true
-    }, 
+        index: true
+    },
     status: {
-        type:String,
-        enum:{
-            values : ["PENDING", "COMPLETED", "FAILED", "REVERSED"],
+        type: String,
+        enum: {
+            values: ["PENDING", "COMPLETED", "FAILED", "REVERSED"],
             message: "Status can be either PENDING, COMPLTED, FAILED OR REVERSED"
         },
-        default:"PENDING"
+        default: "PENDING"
     },
-    amount:{
-        type:Number, 
-        required :[true, "Amount is required for creating a transaction"],
+    amount: {
+        type: Number,
+        required: [true, "Amount is required for creating a transaction"],
         min: [0, "Transaction amount cannot be negative"]
-    }, 
-    idempotencyKey:{
-        type:String, 
+    },
+    idempotencyKey: {
+        type: String,
         required: [true, "Idempotency key is required for creating a transaction"],
-        index : true,
-        unique : true
+        index: true,
+        unique: true
     }
- }, {
-        timestamps : true
-    }
+}, {
+    timestamps: true
+}
 )
-
 
 const transactionModel = mongoose.model("transaction", transactionSchema)
 

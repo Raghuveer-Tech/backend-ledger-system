@@ -125,32 +125,32 @@ async function createTransaction(req, res) {
                 throw error
             }
 
-            transaction = (await transactionModel.create([ {
+            transaction = (await transactionModel.create([{
                 fromAccount,
                 toAccount,
                 amount,
                 idempotencyKey,
                 status: STATUS.PENDING
-            } ], { session }))[ 0 ]
+            }], { session }))[0]
 
-            await ledgerModel.create([ {
+            await ledgerModel.create([{
                 account: fromAccount,
                 amount: amount,
                 transaction: transaction._id,
                 type: "DEBIT"
-            } ], { session })
+            }], { session })
 
             const delayMs = process.env.TRANSACTION_DELAY_MS ? Number(process.env.TRANSACTION_DELAY_MS) : 15000
             if (delayMs > 0) {
                 await new Promise((resolve) => setTimeout(resolve, delayMs))
             }
 
-            await ledgerModel.create([ {
+            await ledgerModel.create([{
                 account: toAccount,
                 amount: amount,
                 transaction: transaction._id,
                 type: "CREDIT"
-            } ], { session })
+            }], { session })
 
             transaction = await transactionModel.findOneAndUpdate(
                 { _id: transaction._id },
@@ -237,19 +237,19 @@ async function createInitialFundsTransaction(req, res) {
                 status: STATUS.PENDING
             })
 
-            await ledgerModel.create([ {
+            await ledgerModel.create([{
                 account: fromUserAccount._id,
                 amount: amount,
                 transaction: transaction._id,
                 type: "DEBIT"
-            } ], { session })
+            }], { session })
 
-            await ledgerModel.create([ {
+            await ledgerModel.create([{
                 account: toAccount,
                 amount: amount,
                 transaction: transaction._id,
                 type: "CREDIT"
-            } ], { session })
+            }], { session })
 
             transaction.status = STATUS.COMPLETED
             await transaction.save({ session })

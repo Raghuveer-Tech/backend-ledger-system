@@ -1,8 +1,8 @@
-const {Router} = require("express");
+const { Router } = require("express");
 const { authMiddleware, authSystemUserMiddleware } = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware")
 
-const transactionController = require("../controllers/transaction.controller") 
+const transactionController = require("../controllers/transaction.controller")
 
 
 const transactionRoutes = Router();

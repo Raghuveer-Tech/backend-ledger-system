@@ -47,7 +47,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 /**
  * - Routes required 
  */
-const authRouter =  require("./routes/auth.routes")
+const authRouter = require("./routes/auth.routes")
 const accountRouter = require("./routes/account.routes")
 const transactionRoutes = require("./routes/transaction.routes")
 
@@ -57,18 +57,18 @@ const transactionRoutes = require("./routes/transaction.routes")
 
 // Redirect root to Swagger UI documentation
 app.get("/", (req, res) => {
-    res.redirect("/api-docs")
+  res.redirect("/api-docs")
 })
 
 const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 5,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-        message: "Too many requests from this IP, please try again later.",
-        status: "fail"
-    }
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Too many requests from this IP, please try again later.",
+    status: "fail"
+  }
 })
 
 app.use("/api/auth", authLimiter, authRouter)
@@ -76,12 +76,12 @@ app.use("/api/accounts", accountRouter)
 app.use("/api/transactions", transactionRoutes)
 
 app.use((err, req, res, next) => {
-    console.error(err)
+  console.error(err)
 
-    res.status(err.statusCode || err.status || 500).json({
-        message: err.message || "Internal Server Error",
-        status: err.status || "error"
-    })
+  res.status(err.statusCode || err.status || 500).json({
+    message: err.message || "Internal Server Error",
+    status: err.status || "error"
+  })
 })
 
 module.exports = app;
