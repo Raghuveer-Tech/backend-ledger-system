@@ -1,265 +1,279 @@
-# Project Details
+# Project details
 
-## 1. What This System Does
+## Project goal
 
-This backend keeps track of money the way a bank does — with a history log, not just a single "balance" number. Every time money moves, two entries get written: a `DEBIT` for the account losing money, and a `CREDIT` for the account gaining money. The balance you see is never stored directly — it's always worked out by adding up the history log. This makes it very hard for the numbers to quietly go wrong.
+This project solves a simple problem: money movement needs to be clear, traceable, and safe. It is built for users who need a basic account-to-account transfer flow with a record of every debit and credit.
 
-## 2. Project Folder Structure
+It is meant for a small backend system, not for a full banking product.
 
+## Why this tech stack
+
+- Node.js and Express were used because this is a simple API backend and they are easy to set up.
+- Mongoose was used because the app stores data in MongoDB and needs a clear schema layer.
+- JWT was used for user authentication.
+- bcryptjs was used to hash passwords.
+- Swagger was used so the API can be documented and tested easily.
+- nodemailer was used for email alerts.
+- dotenv was used to keep environment values out of the code.
+
+## System design
+
+The app follows a simple layered design.
+
+- Routes receive API requests.
+- Controllers handle the request and response.
+- Middleware checks auth, validation, and rate limits.
+- Models define the MongoDB data structures.
+- Services hold shared logic like balance lookup and email sending.
+- MongoDB stores the actual data.
+
+### Data flow
+
+1. A user signs up or logs in.
+2. The app creates a JWT and stores it in a cookie or header.
+3. The user creates an account.
+4. The user sends money to another account.
+5. The system checks the sender balance from the ledger.
+6. The transfer writes debit and credit ledger entries.
+7. The transaction is marked complete or failed.
+
+## Architecture diagram
+
+A simple view of the project looks like this:
+
+```text
+Client / Postman / Swagger
+        |
+        v
+Express App
+        |
+        +--> Routes
+        |       - auth routes
+        |       - account routes
+        |       - transaction routes
+        |
+        +--> Middleware
+        |       - auth check
+        |       - validation
+        |       - rate limiting
+        |
+        +--> Controllers
+        |       - auth controller
+        |       - account controller
+        |       - transaction controller
+        |
+        +--> Services
+        |       - balance logic
+        |       - email sending
+        |
+        +--> Models
+                - user
+                - account
+                - transaction
+                - ledger
+                - token blacklist
+
+MongoDB
 ```
-src/
-├── app.js
-├── controllers/
-│   ├── auth.controller.js
-│   ├── account.controller.js
-│   └── transaction.controller.js
-├── models/
-│   ├── user.model.js
-│   ├── account.model.js
-│   ├── ledger.model.js
-│   ├── transaction.model.js
-│   └── blackList.model.js
-├── routes/
-│   ├── auth.routes.js
-│   ├── account.routes.js
-│   └── transaction.routes.js
-├── middleware/
-│   ├── auth.middleware.js
-│   └── validate.middleware.js
-├── services/
-│   ├── account.service.js
-│   └── email.service.js
-└── config/
-    ├── db.config.js
-    ├── constants.js
-    └── swagger.config.js   ← this file exists but is not used (explained below)
-```
 
-- **controllers/** — the code that actually runs when a request comes in
-  - `auth.controller.js` — sign up, log in, log out
-  - `account.controller.js` — create an account, list accounts, check a balance
-  - `transaction.controller.js` — send money, add starting funds
-- **models/** — the shape of the data stored in MongoDB
-  - `user.model.js` — user info, password hashing, the `systemUser` flag
-  - `account.model.js` — accounts, the `lockVersion` safety number, balance math
-  - `ledger.model.js` — the history log, which can never be edited
-  - `transaction.model.js` — each transfer's details, status, and unique key
-  - `blackList.model.js` — tokens that were logged out and should stop working
-- **routes/** — matches a URL like `/api/accounts` to the right controller function
-- **middleware/**
-  - `auth.middleware.js` — checks you're logged in before letting a request through; also has a stricter version for the system account
-  - `validate.middleware.js` — checks incoming data against a set of rules before it reaches a controller
-- **services/**
-  - `account.service.js` — a small helper for looking up an account and its balance
-  - `email.service.js` — sends every email the app sends out
-- **config/**
-  - `db.config.js` — connects to MongoDB
-  - `constants.js` — the list of transfer statuses
-  - `swagger.config.js` — a leftover file with its own API-docs settings. **It's never actually loaded anywhere** — `app.js` sets up its own docs settings directly instead, so this file has no effect right now.
+## Why the balance is derived from the ledger
 
-The code is organized in layers: a **route** receives the request, **middleware** checks it, a **controller** does the real work, and a **model** talks to the database. Keeping the transfer logic directly inside the controller (instead of adding another layer) was a choice to keep things simple and easy to follow for a project this size.
+The balance is not stored as one fixed number on the account record. Instead, the code calculates the balance from the ledger entries for that account.
 
-## 3. Every Tool Used, and What It's For
+That matters because the ledger stores every movement as a debit or credit event. If the balance is calculated from those entries, the system can rebuild the current balance from the full history.
 
-- `bcrypt` — installed, but **not actually used** anywhere in the code
-- `bcryptjs` — this is the one that's really used, for hashing and checking passwords in `user.model.js`
-- `cookie-parser` — reads the login token out of a browser cookie
-- `dotenv` — loads settings from the `.env` file
-- `express` — runs the web server
-- `express-async-errors` — catches errors from `async` functions automatically, so one mistake doesn't crash the whole server
-- `express-rate-limit` — stops someone from spamming the login page
-- `helmet` — adds safety-related headers to every response
-- `jsonwebtoken` — makes and checks login tokens
-- `mongoose` — the library used to talk to MongoDB and define what the data looks like
-- `nodemailer` — sends emails
-- `nodemon` — restarts the server automatically while coding (only used during development)
-- `swagger-jsdoc` / `swagger-ui-express` — build and show the interactive API docs page
-- `zod` — checks that incoming data is actually valid before doing anything with it
+In this project, the account balance is computed by adding all credit entries and subtracting all debit entries for that account.
 
-## 4. Why Certain Choices Were Made
+## How the system behaves in practice
 
-### Why MongoDB, not a regular SQL database?
-MongoDB doesn't lock a row the way SQL databases can. So this project builds its own safety check instead — a number called `lockVersion` that goes up every time an account is used, so the database can catch two transfers happening at the same moment. MongoDB was picked for how quickly you can build with it, and the code does the safety work itself rather than relying on the database to do it automatically.
+When a user signs up, the app creates a user record and issues a JWT. That token is used for later requests. When a user creates an account, the app saves the account under that user. When a transfer is made, the app checks the sender account, the receiver account, the balance, and the idempotency key before it writes anything.
 
-### Why not just keep one balance number per account?
-Because a single stored number can quietly get out of sync if something crashes partway through an update. Instead, the balance is always calculated fresh by adding up the history log. Nothing can go missing without leaving a trace, and the balance can never end up wrong without a reason.
+If the transfer fails, the app stops the transaction and sends a failure email. If it works, it writes the ledger entries and marks the transaction as complete.
 
-### Why send the login token in a cookie AND in the response body?
-Websites like to use cookies automatically. Mobile apps and other programs like to grab the token themselves and send it in a header. Doing both means the same login system works well for either kind of client.
+## File-by-file overview
 
-## 5. The Data Models, in Detail
+- LICENSE - project license information
+- package.json - project metadata, scripts, and dependency list
+- package-lock.json - lock file for installed packages
+- server.js - starts the app and opens the MongoDB connection
+- .env - local environment variables such as port, database URI, JWT secret, and email settings
+- .gitignore - files ignored by Git
+- src/app.js - creates the Express app, loads middleware, sets up Swagger, and mounts routes
+- src/config/constants.js - shared status values for transactions
+- src/config/db.config.js - connects the app to MongoDB
+- src/config/swagger.config.js - Swagger setup and API docs metadata
+- src/controllers/auth.controller.js - handles register, login, and logout
+- src/controllers/account.controller.js - handles account creation and account balance requests
+- src/controllers/transaction.controller.js - handles transfer requests and initial funds transfers
+- src/middleware/auth.middleware.js - checks JWT tokens, blacklisted tokens, and system-user access
+- src/middleware/validate.middleware.js - validates request bodies with Zod
+- src/models/user.model.js - user account model with password hashing and email validation
+- src/models/account.model.js - account model and balance calculation method
+- src/models/ledger.model.js - ledger model with immutable entries
+- src/models/transaction.model.js - transaction model with idempotency key support
+- src/models/blackList.model.js - model for blacklisted JWT tokens
+- src/routes/auth.routes.js - auth endpoints
+- src/routes/account.routes.js - account endpoints
+- src/routes/transaction.routes.js - transfer endpoints
+- src/services/account.service.js - shared logic for getting an account balance
+- src/services/email.service.js - sends registration and transaction emails
 
-### `user.model.js`
-- `email` — must be unique, gets lowercased and trimmed automatically, checked against a pattern to make sure it looks like a real email
-- `name` — required
-- `password` — must be at least 8 characters, gets hashed before being saved, and is hidden by default when you fetch a user (you have to ask for it specifically)
-- `systemUser` — true or false; marks the one special account allowed to add starting funds to other accounts; can't be changed once set
-- Right before saving, the code automatically hashes the password if it was changed. There's also a `comparePassword()` function that checks a typed-in password against the saved hash.
+## Full transfer flow
 
-### `account.model.js`
-- `user` — who owns this account, required
-- `lockVersion` — starts at 0, goes up by 1 every time the account is used in a transfer; this is what makes concurrent transfers safe
-- `status` — `ACTIVE`, `FROZEN`, or `CLOSED` (starts as `ACTIVE`)
-- `currency` — starts as `INR`
-- `getBalance()` — adds up every ledger entry for this account (all CREDITs minus all DEBITs) to work out the real balance; can optionally read inside an active database transaction for consistency
+When a user sends money, this is the flow in the code:
 
-### `ledger.model.js`
-- `account` — which account this entry belongs to
-- `amount` — how much money
-- `transaction` — which transfer this entry is part of
-- `type` — `DEBIT` or `CREDIT`
-- I checked the actual code: it blocks every possible way to update or delete an entry (`updateOne`, `updateMany`, `findOneAndUpdate`, `replaceOne`, `deleteOne`, `deleteMany`, `findOneAndDelete`, `findOneAndReplace`) and throws an error every time one is attempted. So this really is permanent — it's not just a comment saying "please don't edit this."
+1. The request reaches the transfer controller.
+2. The code checks that the sender account belongs to the logged-in user.
+3. It checks that both accounts exist.
+4. It checks the idempotency key.
+5. It makes sure both accounts are active.
+6. It starts a MongoDB session and runs the transfer inside a transaction.
+7. It bumps the account lock version.
+8. It reads the sender balance from the ledger.
+9. If the balance is too low, the transfer stops with an error.
+10. If the balance is enough, it creates a transaction record with status PENDING.
+11. It writes a DEBIT ledger entry for the sender.
+12. It waits for a short delay from the environment value TRANSACTION_DELAY_MS or 6000ms.
+13. It writes a CREDIT ledger entry for the receiver.
+14. It marks the transaction as COMPLETED.
+15. It sends a success email.
 
-### `transaction.model.js`
-- `fromAccount` / `toAccount` — the two accounts involved
-- `amount` — must be a positive number
-- `status` — `PENDING`, `COMPLETED`, `FAILED`, or `REVERSED`
-- `idempotencyKey` — a required, unique ID for each transfer request, which is what makes retrying a request safe
+If anything fails, the transaction is aborted and a failure email is sent.
 
-### `blackList.model.js`
-- `token` — stores a login token that was logged out, so it stops working right away
-- These entries get automatically deleted from the database after 3 days — the same amount of time a token would have lasted anyway, so the blacklist never grows forever
+## Why there is a delay
 
-## 6. Every API Endpoint, Explained
+The transfer code waits for a short time before writing the credit ledger entry. The delay is controlled by the TRANSACTION_DELAY_MS environment variable, with a default of 6000 milliseconds.
 
-### `POST /api/auth/register`
-- Checks the email, password, and name are valid
-- Makes sure no one else already used that email
-- Creates the user (the password gets hashed automatically)
-- Signs a login token that lasts 3 days, sends it back as a cookie
-- Also sends the token back in the response body
-- Sends a welcome email in the background — doesn't make you wait for it
-- Errors: `422` if the email is taken, `400` if something in the request is invalid, `500` for unexpected problems
+This is not part of the business rule. It gives the transfer a short window to finish, which helps with repeated requests and concurrent work.
 
-### `POST /api/auth/login`
-- Checks the email and password are valid
-- Looks up the user, including their hidden password field
-- Compares the typed password to the saved hash
-- Sends back a login token
-- Errors: `401` if the email or password is wrong
+## How duplicate requests are handled
 
-### `POST /api/auth/logout`
-- Grabs your token from the cookie or the header
-- Adds it to the blacklist so it can't be used again
-- Clears your cookie
+The transfer request body includes an idempotencyKey.
 
-### `POST /api/accounts`
-- Needs you to be logged in
-- Creates a new account owned by you
+The code checks for an existing transaction with that key before starting a new transfer. If a transaction with the same key is already completed, the API returns a success response saying it was already processed. If it is still pending, it returns a message that the transfer is still processing. If it failed or was reversed, it asks the user to retry.
 
-### `GET /api/accounts`
-- Needs you to be logged in
-- Shows every account you own
+The transaction model also has a unique index on the idempotency key, so the database helps stop duplicate records.
 
-### `GET /api/accounts/balance/:accountId`
-- Needs you to be logged in
-- Shows the balance for one of your accounts
-- Errors: `404` if that account doesn't exist or isn't yours
+## How simultaneous transfers are handled safely
 
-### `POST /api/transactions`
-- Needs you to be logged in
-- Checks both accounts exist, that you own the sending account, and both are `ACTIVE`
-- Checks if this exact request already ran (using the idempotency key) before doing anything
-- Runs everything inside one safe database transaction
-- Errors: `403` if you don't own the sending account, `400` if an account is invalid/inactive or there isn't enough money
+The code uses MongoDB transactions for transfer operations. That means the debit and credit ledger entries are treated as one unit of work. If one transfer fails, the transaction is aborted and the ledger stays consistent.
 
-### `POST /api/transactions/system/initial-funds`
-- Only works if you're logged in as the special system account
-- Finds the account to fund and your own system account
-- Creates the transfer and both ledger entries inside one transaction
-- Errors: `400` if the target account or your system account can't be found
-- **Worth knowing:** unlike a normal transfer, this one doesn't check for a repeated idempotency key first, and doesn't check if the system account has enough balance before crediting money. That's fine for a trusted, private tool used to seed test accounts, but it's not built to be a general-purpose transfer endpoint.
+The code also uses a session for the transfer and sets transaction options for snapshot reads and majority writes. The sender balance is read inside the transaction before the ledger entries are written.
 
-## 7. A Transfer, Step by Step
+The account model also has a lockVersion field, which is incremented during the transfer flow.
 
-Here's exactly what happens when someone sends money, in order:
+## Key design decisions and trade-offs
 
-1. Check the request data is valid
-2. Look up both accounts
-3. Make sure the sender actually owns the account they're sending from
-4. Make sure both accounts are `ACTIVE`
-5. Check if this exact request already happened before (using the idempotency key) — if it did, just return that old result
-6. Start a database transaction, so everything below either all happens together or none of it does
-7. Bump the sender's `lockVersion` up by 1 — this is the trick that catches two transfers racing each other
-8. Add up the sender's history log to get their real current balance
-9. If there isn't enough money, stop and send back an error
-10. Save a new transfer record, marked `PENDING`
-11. Write the DEBIT entry for the sender
-12. Pause for a bit if `TRANSACTION_DELAY_MS` is set (see the warning further down)
-13. Write the CREDIT entry for the receiver
-14. Mark the transfer `COMPLETED`
-15. Actually save everything (commit), then send a "transfer successful" email in the background
+One major decision was to calculate the balance from the ledger instead of storing a balance field on the account. That makes the balance easier to rebuild from history, but it also means the app has to do a small amount of work every time it checks balance.
 
-If step 5 was missing, sending the same request twice by accident could create two transfers. If everything wasn't wrapped in one transaction, a crash partway through could leave money "leaving" without ever "arriving." If step 7 was missing, two transfers could both check the balance at the same time, both think there's enough money, and both go through.
+Another decision was to use MongoDB transactions for transfers. That keeps debit and credit steps consistent, but it adds some overhead to each transfer.
 
-## 8. How Double-Spending Is Actually Prevented
+The project also uses an idempotency key. That helps prevent duplicate transfers, but it means the client must send a unique key for each transfer.
 
-A "race condition" here means two transfer requests hitting the same account at almost the same instant. Without protection, both could check the balance, both see enough money, and both go through — even though there really wasn't enough for both.
+## Core logic explained
 
-**Here's what actually stops it:**
-- Every transfer runs inside a database transaction that gets a clean, frozen view of the data from the moment it started
-- Bumping `lockVersion` up by 1, before checking the balance, means the account document gets written to — and if two transfers try to write to that same document at once, MongoDB notices the conflict
-- Whichever transfer loses that conflict gets an error from MongoDB (called a "transient transaction error")
+The main logic is in the transfer flow.
 
-**Being fully honest about this part:** the code does **not** catch that error and quietly try again on its own. The failing transfer's transaction is cancelled, and the error goes back to whoever made the request — they have to send it again themselves. There is no custom "keep retrying automatically" function anywhere in this codebase. If you ever come across older notes claiming there was one, that was a mistake — it's not real.
+- The app checks that the sender owns the account.
+- It checks that both accounts exist.
+- It checks the idempotency key.
+- It checks that both accounts are active.
+- It reads the sender balance from the ledger.
+- If the balance is enough, it writes a debit and a credit ledger entry.
+- It marks the transaction complete.
 
-Without the `lockVersion` trick, none of this safety would work, because creating new history-log entries alone doesn't touch any shared piece of data — MongoDB would have nothing to notice a conflict on.
+The balance itself is computed by adding credits and subtracting debits for the account.
 
-## 9. Security
+## Challenges faced and how they were solved
 
-- Every protected route checks your login token, whether it came from a cookie or a header
-- Logging out blacklists your token immediately, even though the token itself would still technically be valid
-- Passwords are always hashed before being saved, and are hidden by default when reading user data
-- Login attempts are limited to 5 every 15 minutes from the same IP address
-- Helmet adds safe security headers to every response
-- Every request's data is checked with Zod before a controller ever touches it
-- You can only send money out of an account you actually own
-- Only the special system account can add starting funds to other accounts, and that's double-checked with its own separate middleware
+One challenge was making sure transfers stay safe when two requests happen close together. The solution was to use MongoDB transactions and a session for the transfer.
 
-## 10. What's Not Built Yet (On Purpose)
+Another challenge was avoiding duplicate transfers. The solution was to use a unique idempotency key and check for an existing transaction with that key.
 
-- No automated tests
-- No automatic retry when a transfer loses a race — the person or app making the request has to try again themselves
-- `src/config/swagger.config.js` exists but isn't loaded anywhere — a small leftover file that could be cleaned up
-- No way to make someone a system user except by editing the database directly
-- No way to undo or refund a transfer once it's done
-- No pagination when listing accounts or transfer history (fine for small amounts of data, would need adding for a lot of it)
-- No automatic testing/deployment pipeline (CI/CD) or Docker setup
-- If sending an email fails, it just gets logged quietly — nothing tells the user
-- If you forget to set `TRANSACTION_DELAY_MS`, every transfer pauses for 15 seconds — this looks like a bug at first, but it's probably there on purpose to make race conditions easy to demonstrate
-- The system-funded "initial funds" endpoint skips the idempotency and balance checks that a normal transfer has — fine for a trusted internal tool, not something to open up publicly as-is
+A third challenge was keeping the balance trustworthy. The solution was to base the balance on ledger history instead of a stored number.
 
-## 11. Interview Questions This Project Can Answer
+## Performance considerations and optimizations
 
-1. **Why use database transactions instead of just a balance number?**
-   Because the balance is worked out from the history log, not stored directly. Transactions make sure that all the pieces of one transfer (the record plus both ledger entries) either all save together, or none of them do.
+The app is small, so performance is not the main focus. Still, a few choices help:
 
-2. **What is idempotency, and why does it matter here?**
-   It stops the same request from accidentally happening twice. Every transfer request has a unique key — if that key shows up again, the old result gets returned instead of doing the transfer a second time.
+- balance is calculated from aggregated ledger data
+- transactions are kept inside one MongoDB session
+- ledger entries are immutable, which keeps the history simple
 
-3. **Why can't the history log entries be edited?**
-   Because they're the proof of what actually happened. If they could be changed, you could never fully trust the balance again. The code enforces this by throwing an error on any attempt to update or delete one.
+There is no heavy caching or queue system in the current version.
 
-4. **How do you actually stop the same money being spent twice?**
-   By combining a database transaction with a number (`lockVersion`) that gets bumped up during the transfer — this gives the database something real to detect a conflict on. If two transfers collide, one of them fails outright; it's not retried automatically.
+## Security measures
 
-5. **Why not use a simpler kind of locking?**
-   MongoDB doesn't support the same kind of "lock this row while I use it" system that SQL databases have. This project works around that with the `lockVersion` trick, which gets the same safety without holding anything locked the whole time.
+The project uses a few basic security checks:
 
-6. **What happens if the email server is down?**
-   Nothing bad from the user's side — sending the email doesn't block the response. If it fails, it just gets logged on the server, and the transfer still counts as successful.
+- JWT-based authentication
+- Token blacklisting on logout
+- Account ownership checks so a user cannot debit another user's account
+- System-user middleware for the initial funds endpoint
+- Helmet for HTTP header hardening
+- Rate limiting on auth routes
+- Password hashing with bcrypt before save
+- Input validation with Zod
+- Immutable ledger entries so the audit trail cannot be changed later
 
-7. **Why does the app send the login token two different ways?**
-   So it works well for both browser-based apps (which like cookies) and other apps or scripts (which like grabbing the token directly).
+## Scalability notes
 
-8. **What does the system-user check actually do?**
-   It checks your login token, makes sure it isn't blacklisted, and then checks that your account has the special `systemUser` flag turned on — only then are you allowed to add starting funds to accounts.
+The current design is fine for a small service. It can grow if the app adds better indexing, stronger monitoring, and more careful handling of large transaction volume.
 
-9. **What would break if the `lockVersion` step was removed?**
-   Two transfers could both read the same balance at the same time and both go through — because just creating new history-log entries doesn't touch anything the database can use to spot a conflict.
+For a larger system, the next step would likely be to separate read and write concerns, add better queueing, and use more detailed monitoring.
 
-10. **How does checking a balance make sure you're looking at the right account?**
-    The lookup uses both the account's ID and (if given) the user's ID, so you can only see a balance for an account that's actually yours. If nothing matches, it throws a clear "account not found" error.
+## What I'd improve or do differently
 
-11. **Does a failed transfer get retried by the system automatically?**
-    No — and it's worth being clear about this, since it's a common point of confusion. There's no automatic retry logic. If a transfer fails because of a conflict, it's up to whoever sent the request to try it again.
+If I were to improve this project, I would:
+
+- add transaction history endpoints
+- add ledger history endpoints
+- add tests
+- add a frontend dashboard
+- improve error handling and logging
+- add better refund and reversal support
+
+## Measurable results
+
+There are no benchmark numbers in the repository right now. The project is still a backend service with basic transfer flow and ledger tracking, not a benchmarked production system.
+
+## Other details from the code
+
+A few extra behaviors are worth noting:
+
+- The app reads the auth token from either a cookie or the Authorization header.
+- The root route redirects to the Swagger docs.
+- Auth routes are limited to 10 requests in a 15-minute window.
+- Accounts have status values of ACTIVE, FROZEN, and CLOSED, with INR as the default currency.
+- The email service depends on Gmail OAuth settings in the environment.
+
+## What is not finished yet
+
+This project is still small and has a few gaps:
+
+- There are no automated tests in the repository.
+- There is no full transaction history endpoint for viewing past transfers.
+- There is no ledger history endpoint for viewing each ledger entry directly.
+- The initial funds flow is limited to the system-user route and is not a general deposit or withdrawal system.
+- The email service can fail if the Gmail OAuth values are missing.
+- The code does not include a full reversal or refund flow.
+
+## Interview-style questions and answers
+
+Q: How is an account balance calculated?
+A: It is calculated from the ledger by adding credit entries and subtracting debit entries for that account.
+
+Q: Why not just store a balance number on the account?
+A: Because the ledger keeps the full history of every move. That makes the balance easier to rebuild and audit.
+
+Q: How does the system avoid duplicate transfers?
+A: Each transfer includes an idempotency key. The code checks for an existing transaction with that key before creating a new one.
+
+Q: How does the system handle two transfers at the same time?
+A: It uses MongoDB transactions and a session so the debit and credit steps are handled as one atomic operation.
+
+Q: How is a user authenticated?
+A: The app issues a JWT and uses it from a cookie or Authorization header. Logout blacklists the token.
+
+Q: What happens if a transfer fails?
+A: The MongoDB transaction is aborted and the app sends a failure email to the user.

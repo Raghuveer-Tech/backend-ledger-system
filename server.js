@@ -9,9 +9,9 @@ const connectToDb = require("./src/config/db.config")
 const port = process.env.PORT || 8080;
 
 
+connectToDb();
 
 app.listen(port, () => {
-    connectToDb();
     console.log(`Server is running on port : ${port}....`);
 });
 

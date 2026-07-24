@@ -140,7 +140,7 @@ async function createTransaction(req, res) {
                 type: "DEBIT"
             }], { session })
 
-            const delayMs = process.env.TRANSACTION_DELAY_MS ? Number(process.env.TRANSACTION_DELAY_MS) : 15000
+            const delayMs = process.env.TRANSACTION_DELAY_MS ? Number(process.env.TRANSACTION_DELAY_MS) : 6000
             if (delayMs > 0) {
                 await new Promise((resolve) => setTimeout(resolve, delayMs))
             }
@@ -167,6 +167,18 @@ async function createTransaction(req, res) {
             } catch (e) {
                 // ignore abort errors
             }
+        }
+        emailService.sendTransactionFailureEmail(req.user.email, req.user.name, amount, toAccount)
+            .catch((err) => {
+                console.error("Transaction failure email failed", err)
+            })
+
+
+        if (error.code === 11000 && error.keyPattern && error.keyPattern.idempotencyKey) {
+            return res.status(409).json({
+                message: "A transaction with this idempotency key is already being processed",
+                status: "fail"
+            })
         }
 
         if (error.statusCode === 400) {
