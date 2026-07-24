@@ -1,279 +1,352 @@
-# Project details
+# Project Details
 
-## Project goal
+## 1. Project Summary
 
-This project solves a simple problem: money movement needs to be clear, traceable, and safe. It is built for users who need a basic account-to-account transfer flow with a record of every debit and credit.
+This is a backend ledger system built with Node.js and Express. It shows how money transfer operations can be handled in a clear and safe way through accounts, transactions, and ledger entries.
 
-It is meant for a small backend system, not for a full banking product.
+The main idea is simple: instead of relying only on one stored balance value, the system records each debit and credit event in a ledger and builds the current balance from that history.
 
-## Why this tech stack
+---
 
-- Node.js and Express were used because this is a simple API backend and they are easy to set up.
-- Mongoose was used because the app stores data in MongoDB and needs a clear schema layer.
-- JWT was used for user authentication.
-- bcryptjs was used to hash passwords.
-- Swagger was used so the API can be documented and tested easily.
-- nodemailer was used for email alerts.
-- dotenv was used to keep environment values out of the code.
+## 2. Business Problem
 
-## System design
+Many basic systems store only a current balance. That approach is simple, but it does not preserve a full audit trail of financial movement. This project addresses that by keeping a ledger of every transaction event.
 
-The app follows a simple layered design.
+This makes the system more useful for:
+- traceability
+- debugging
+- audit-friendly design
+- transfer integrity
+- learning transaction processing patterns
 
-- Routes receive API requests.
-- Controllers handle the request and response.
-- Middleware checks auth, validation, and rate limits.
-- Models define the MongoDB data structures.
-- Services hold shared logic like balance lookup and email sending.
-- MongoDB stores the actual data.
+---
 
-### Data flow
+## 3. Project Goal
 
-1. A user signs up or logs in.
-2. The app creates a JWT and stores it in a cookie or header.
+The goal of the project is to build a backend service that can:
+- create and authenticate users
+- create user-linked accounts
+- process debit and credit events
+- maintain a ledger-based balance model
+- protect money movement using transactions and idempotency
+
+It is not a full banking application, but it demonstrates the core backend design behind such systems.
+
+---
+
+## 4. Why This Project Matters
+
+This project is useful because it combines several backend concepts in one practical flow:
+- authentication and authorization
+- API routing and validation
+- database modeling
+- transaction handling
+- ledger-based accounting
+- duplicate request prevention
+- email notifications
+
+For recruiters, this shows that the developer understands both application logic and system reliability.
+
+---
+
+## 5. Core Functional Requirements
+
+### Authentication
+- user registration
+- user login
+- logout and token invalidation
+
+### Account Management
+- create account for a logged-in user
+- list user accounts
+- get account balance
+
+### Money Movement
+- transfer money from one account to another
+- prevent duplicate transfers using idempotency keys
+- support a system-user initial funds flow
+
+### Records and History
+- create transaction records
+- create ledger entries for debit and credit
+- calculate balance from ledger history
+
+---
+
+## 6. Non-Functional Requirements
+
+The system also includes important backend concerns:
+- secure authentication using JWT
+- validation of request data
+- rate limiting for auth endpoints
+- protection against invalid tokens
+- safe transaction handling for transfers
+- documentation using Swagger
+
+---
+
+## 7. Architecture Style
+
+The application follows a layered architecture:
+
+- Routes: define the public API surface
+- Controllers: handle incoming requests and responses
+- Middleware: validates and protects requests
+- Services: share reusable business logic
+- Models: define MongoDB data structures
+- Database: stores data persistently
+
+This is a classic Express backend pattern that is easy to understand and extend.
+
+---
+
+## 8. System Design Overview
+
+### High-Level Flow
+
+1. User signs up or logs in.
+2. The system issues a JWT token.
 3. The user creates an account.
-4. The user sends money to another account.
-5. The system checks the sender balance from the ledger.
-6. The transfer writes debit and credit ledger entries.
-7. The transaction is marked complete or failed.
+4. The user initiates a transfer.
+5. The backend checks ownership, account state, and balance.
+6. It performs the transfer inside a MongoDB transaction.
+7. Debit and credit ledger entries are created.
+8. The transaction is marked complete and an email is sent.
 
-## Architecture diagram
+### Design Strength
 
-A simple view of the project looks like this:
+The system is not just storing a balance. It is storing the complete history of money movement and reconstructing the current state from that history.
+
+---
+
+## 9. Architectural Diagram
 
 ```text
-Client / Postman / Swagger
-        |
-        v
-Express App
-        |
-        +--> Routes
-        |       - auth routes
-        |       - account routes
-        |       - transaction routes
-        |
-        +--> Middleware
-        |       - auth check
-        |       - validation
-        |       - rate limiting
-        |
-        +--> Controllers
-        |       - auth controller
-        |       - account controller
-        |       - transaction controller
-        |
-        +--> Services
-        |       - balance logic
-        |       - email sending
-        |
-        +--> Models
-                - user
-                - account
-                - transaction
-                - ledger
-                - token blacklist
-
-MongoDB
+Client / Swagger / Postman
+        │
+        ▼
+Express Application
+        │
+        ├── Auth Routes
+        ├── Account Routes
+        ├── Transaction Routes
+        │
+        ├── Auth Middleware
+        ├── Validation Middleware
+        └── Rate Limiting
+        │
+        ├── Auth Controller
+        ├── Account Controller
+        └── Transaction Controller
+        │
+        ├── Account Service
+        └── Email Service
+        │
+        └── MongoDB Models
+            ├── User
+            ├── Account
+            ├── Transaction
+            ├── Ledger
+            └── Blacklisted Token
 ```
 
-## Why the balance is derived from the ledger
+---
 
-The balance is not stored as one fixed number on the account record. Instead, the code calculates the balance from the ledger entries for that account.
+## 10. Why the Ledger Design Was Chosen
 
-That matters because the ledger stores every movement as a debit or credit event. If the balance is calculated from those entries, the system can rebuild the current balance from the full history.
+The most important design decision in this project is ledger-based balance calculation.
 
-In this project, the account balance is computed by adding all credit entries and subtracting all debit entries for that account.
+Instead of storing a simple balance number directly on the account, the app calculates the current balance by summing ledger entries:
+- credits increase the balance
+- debits decrease the balance
 
-## How the system behaves in practice
+This approach provides better transparency and makes the account state reconstructable from the full history of financial events.
 
-When a user signs up, the app creates a user record and issues a JWT. That token is used for later requests. When a user creates an account, the app saves the account under that user. When a transfer is made, the app checks the sender account, the receiver account, the balance, and the idempotency key before it writes anything.
+---
 
-If the transfer fails, the app stops the transaction and sends a failure email. If it works, it writes the ledger entries and marks the transaction as complete.
+## 11. Transfer Processing Logic
 
-## File-by-file overview
+The transfer flow is the core of the application.
 
-- LICENSE - project license information
-- package.json - project metadata, scripts, and dependency list
-- package-lock.json - lock file for installed packages
-- server.js - starts the app and opens the MongoDB connection
-- .env - local environment variables such as port, database URI, JWT secret, and email settings
-- .gitignore - files ignored by Git
-- src/app.js - creates the Express app, loads middleware, sets up Swagger, and mounts routes
-- src/config/constants.js - shared status values for transactions
-- src/config/db.config.js - connects the app to MongoDB
-- src/config/swagger.config.js - Swagger setup and API docs metadata
-- src/controllers/auth.controller.js - handles register, login, and logout
-- src/controllers/account.controller.js - handles account creation and account balance requests
-- src/controllers/transaction.controller.js - handles transfer requests and initial funds transfers
-- src/middleware/auth.middleware.js - checks JWT tokens, blacklisted tokens, and system-user access
-- src/middleware/validate.middleware.js - validates request bodies with Zod
-- src/models/user.model.js - user account model with password hashing and email validation
-- src/models/account.model.js - account model and balance calculation method
-- src/models/ledger.model.js - ledger model with immutable entries
-- src/models/transaction.model.js - transaction model with idempotency key support
-- src/models/blackList.model.js - model for blacklisted JWT tokens
-- src/routes/auth.routes.js - auth endpoints
-- src/routes/account.routes.js - account endpoints
-- src/routes/transaction.routes.js - transfer endpoints
-- src/services/account.service.js - shared logic for getting an account balance
-- src/services/email.service.js - sends registration and transaction emails
+### Step-by-step flow
 
-## Full transfer flow
-
-When a user sends money, this is the flow in the code:
-
-1. The request reaches the transfer controller.
-2. The code checks that the sender account belongs to the logged-in user.
-3. It checks that both accounts exist.
-4. It checks the idempotency key.
-5. It makes sure both accounts are active.
-6. It starts a MongoDB session and runs the transfer inside a transaction.
-7. It bumps the account lock version.
-8. It reads the sender balance from the ledger.
-9. If the balance is too low, the transfer stops with an error.
-10. If the balance is enough, it creates a transaction record with status PENDING.
+1. The request reaches the transaction controller.
+2. The backend validates the request body.
+3. It checks whether the sender account belongs to the authenticated user.
+4. It verifies that both accounts exist and are active.
+5. It checks the idempotency key to avoid duplicate transfers.
+6. It starts a MongoDB session and transaction.
+7. It increments the account lock version.
+8. It calculates the sender balance from the ledger.
+9. If the balance is sufficient, it proceeds.
+10. It creates a transaction record with status PENDING.
 11. It writes a DEBIT ledger entry for the sender.
-12. It waits for a short delay from the environment value TRANSACTION_DELAY_MS or 6000ms.
-13. It writes a CREDIT ledger entry for the receiver.
-14. It marks the transaction as COMPLETED.
-15. It sends a success email.
+12. It writes a CREDIT ledger entry for the receiver.
+13. It marks the transaction as COMPLETED.
+14. The success email is triggered.
 
-If anything fails, the transaction is aborted and a failure email is sent.
+If anything fails, the transaction is aborted and the ledger remains consistent.
 
-## Why there is a delay
+---
 
-The transfer code waits for a short time before writing the credit ledger entry. The delay is controlled by the TRANSACTION_DELAY_MS environment variable, with a default of 6000 milliseconds.
+## 12. Handling Duplicate Requests
 
-This is not part of the business rule. It gives the transfer a short window to finish, which helps with repeated requests and concurrent work.
+The system uses an idempotency key for each transfer request.
 
-## How duplicate requests are handled
+This helps in cases where the same request is accidentally sent more than once. The API checks for an existing transaction with the same key and responds appropriately:
+- completed request: returns success response
+- pending request: says it is still processing
+- failed request: asks the user to retry
 
-The transfer request body includes an idempotencyKey.
+This is an important production-style pattern for financial APIs.
 
-The code checks for an existing transaction with that key before starting a new transfer. If a transaction with the same key is already completed, the API returns a success response saying it was already processed. If it is still pending, it returns a message that the transfer is still processing. If it failed or was reversed, it asks the user to retry.
+---
 
-The transaction model also has a unique index on the idempotency key, so the database helps stop duplicate records.
+## 13. Concurrency and Safety
 
-## How simultaneous transfers are handled safely
+The project uses MongoDB transactions to make transfers atomic.
 
-The code uses MongoDB transactions for transfer operations. That means the debit and credit ledger entries are treated as one unit of work. If one transfer fails, the transaction is aborted and the ledger stays consistent.
+That means:
+- debit and credit steps are handled as one unit
+- partial updates are avoided
+- the ledger remains consistent even if something fails
 
-The code also uses a session for the transfer and sets transaction options for snapshot reads and majority writes. The sender balance is read inside the transaction before the ledger entries are written.
+The code also uses a MongoDB session and transaction options to make the operation safer under concurrent requests.
 
-The account model also has a lockVersion field, which is incremented during the transfer flow.
+---
 
-## Key design decisions and trade-offs
+## 14. Security Design
 
-One major decision was to calculate the balance from the ledger instead of storing a balance field on the account. That makes the balance easier to rebuild from history, but it also means the app has to do a small amount of work every time it checks balance.
-
-Another decision was to use MongoDB transactions for transfers. That keeps debit and credit steps consistent, but it adds some overhead to each transfer.
-
-The project also uses an idempotency key. That helps prevent duplicate transfers, but it means the client must send a unique key for each transfer.
-
-## Core logic explained
-
-The main logic is in the transfer flow.
-
-- The app checks that the sender owns the account.
-- It checks that both accounts exist.
-- It checks the idempotency key.
-- It checks that both accounts are active.
-- It reads the sender balance from the ledger.
-- If the balance is enough, it writes a debit and a credit ledger entry.
-- It marks the transaction complete.
-
-The balance itself is computed by adding credits and subtracting debits for the account.
-
-## Challenges faced and how they were solved
-
-One challenge was making sure transfers stay safe when two requests happen close together. The solution was to use MongoDB transactions and a session for the transfer.
-
-Another challenge was avoiding duplicate transfers. The solution was to use a unique idempotency key and check for an existing transaction with that key.
-
-A third challenge was keeping the balance trustworthy. The solution was to base the balance on ledger history instead of a stored number.
-
-## Performance considerations and optimizations
-
-The app is small, so performance is not the main focus. Still, a few choices help:
-
-- balance is calculated from aggregated ledger data
-- transactions are kept inside one MongoDB session
-- ledger entries are immutable, which keeps the history simple
-
-There is no heavy caching or queue system in the current version.
-
-## Security measures
-
-The project uses a few basic security checks:
-
+The project implements several common security measures:
 - JWT-based authentication
-- Token blacklisting on logout
-- Account ownership checks so a user cannot debit another user's account
-- System-user middleware for the initial funds endpoint
-- Helmet for HTTP header hardening
-- Rate limiting on auth routes
-- Password hashing with bcrypt before save
-- Input validation with Zod
-- Immutable ledger entries so the audit trail cannot be changed later
+- password hashing before save
+- token blacklisting on logout
+- account ownership checks
+- rate limiting on auth routes
+- input validation with Zod
+- security headers with Helmet
 
-## Scalability notes
+These choices make the backend safer and more realistic for interview and portfolio purposes.
 
-The current design is fine for a small service. It can grow if the app adds better indexing, stronger monitoring, and more careful handling of large transaction volume.
+---
 
-For a larger system, the next step would likely be to separate read and write concerns, add better queueing, and use more detailed monitoring.
+## 15. Database Schema Summary
 
-## What I'd improve or do differently
+### User Model
+Used for authentication and identity.
+- email
+- name
+- password
 
-If I were to improve this project, I would:
+### Account Model
+Represents a financial account.
+- user reference
+- status
+- currency
+- lockVersion
 
-- add transaction history endpoints
-- add ledger history endpoints
-- add tests
+### Transaction Model
+Represents a transfer attempt.
+- fromAccount
+- toAccount
+- amount
+- status
+- idempotencyKey
+
+### Ledger Model
+Represents each debit and credit event.
+- account reference
+- transaction reference
+- type
+- amount
+
+### Blacklist Model
+Stores invalidated tokens.
+- token
+
+---
+
+## 16. File-by-File Explanation
+
+- server.js: starts the application and connects to MongoDB
+- src/app.js: creates the Express app, mounts routes, and enables Swagger
+- src/config/constants.js: stores shared enums and status values
+- src/config/db.config.js: handles MongoDB connection setup
+- src/config/swagger.config.js: configures Swagger documentation
+- src/controllers/auth.controller.js: handles register, login, and logout logic
+- src/controllers/account.controller.js: handles account creation and balance lookup
+- src/controllers/transaction.controller.js: handles transfers and initial-funds flow
+- src/middleware/auth.middleware.js: validates JWTs and checks token blacklist
+- src/middleware/validate.middleware.js: validates incoming request data
+- src/models/user.model.js: defines the user schema and password handling
+- src/models/account.model.js: defines the account schema and balance logic
+- src/models/ledger.model.js: defines immutable ledger entries
+- src/models/transaction.model.js: defines transaction state and idempotency support
+- src/models/blackList.model.js: stores blacklisted JWTs
+- src/routes/auth.routes.js: defines authentication endpoints
+- src/routes/account.routes.js: defines account endpoints
+- src/routes/transaction.routes.js: defines transfer endpoints
+- src/services/account.service.js: shared logic for balance calculation
+- src/services/email.service.js: handles email notifications
+
+---
+
+## 17. Why the Balance Is Derived from the Ledger
+
+The balance is computed using ledger history because that is the most reliable approach in this project.
+
+Benefits:
+- the system keeps a complete version of financial activity
+- the balance can be rebuilt when needed
+- the design supports audit and debugging
+- it is a better representation of real ledger systems
+
+This is one of the strongest design points of the project and should be highlighted during interviews.
+
+---
+
+## 18. Technical Highlights for Interview Discussion
+
+### Question: How does the balance work?
+Answer: It is calculated from ledger records by summing credit entries and subtracting debit entries.
+
+### Question: How are duplicate transfers prevented?
+Answer: Each transfer request includes an idempotency key, which is checked before new work is created.
+
+### Question: How is transfer consistency maintained?
+Answer: The code uses MongoDB transactions and sessions so debit and credit entries are processed atomically.
+
+### Question: How is authentication implemented?
+Answer: The application uses JWTs and token blacklisting for logout handling.
+
+### Question: What makes this project interesting?
+Answer: It combines API design, database modeling, financial business rules, and transaction safety in one backend service.
+
+---
+
+## 19. Current Scope and Limitations
+
+This is a strong backend prototype, but it is still a small project with some limitations:
+- no frontend UI yet
+- no complete transaction history endpoint
+- no ledger history listing endpoint
+- no automated testing suite yet
+- email setup depends on valid environment variables
+
+---
+
+## 20. Future Enhancements
+
+Possible improvements for the next version:
+- add transaction history APIs
+- add full ledger history APIs
+- add unit and integration tests
 - add a frontend dashboard
-- improve error handling and logging
-- add better refund and reversal support
+- add refund or reversal support
+- improve logging and monitoring
 
-## Measurable results
+---
 
-There are no benchmark numbers in the repository right now. The project is still a backend service with basic transfer flow and ledger tracking, not a benchmarked production system.
+## 21. Final Assessment
 
-## Other details from the code
-
-A few extra behaviors are worth noting:
-
-- The app reads the auth token from either a cookie or the Authorization header.
-- The root route redirects to the Swagger docs.
-- Auth routes are limited to 10 requests in a 15-minute window.
-- Accounts have status values of ACTIVE, FROZEN, and CLOSED, with INR as the default currency.
-- The email service depends on Gmail OAuth settings in the environment.
-
-## What is not finished yet
-
-This project is still small and has a few gaps:
-
-- There are no automated tests in the repository.
-- There is no full transaction history endpoint for viewing past transfers.
-- There is no ledger history endpoint for viewing each ledger entry directly.
-- The initial funds flow is limited to the system-user route and is not a general deposit or withdrawal system.
-- The email service can fail if the Gmail OAuth values are missing.
-- The code does not include a full reversal or refund flow.
-
-## Interview-style questions and answers
-
-Q: How is an account balance calculated?
-A: It is calculated from the ledger by adding credit entries and subtracting debit entries for that account.
-
-Q: Why not just store a balance number on the account?
-A: Because the ledger keeps the full history of every move. That makes the balance easier to rebuild and audit.
-
-Q: How does the system avoid duplicate transfers?
-A: Each transfer includes an idempotency key. The code checks for an existing transaction with that key before creating a new one.
-
-Q: How does the system handle two transfers at the same time?
-A: It uses MongoDB transactions and a session so the debit and credit steps are handled as one atomic operation.
-
-Q: How is a user authenticated?
-A: The app issues a JWT and uses it from a cookie or Authorization header. Logout blacklists the token.
-
-Q: What happens if a transfer fails?
-A: The MongoDB transaction is aborted and the app sends a failure email to the user.
+This project is a practical backend application that demonstrates important real-world concepts such as secure authentication, financial transaction flow, MongoDB transaction safety, and ledger-based record keeping. It is a good example to show in interviews, portfolios, or technical evaluations.

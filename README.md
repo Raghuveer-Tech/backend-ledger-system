@@ -1,257 +1,322 @@
 # Backend Ledger System
 
-This is a backend for a simple ledger app. It lets users sign up, log in, create accounts, and move money between accounts. Each debit and credit is saved in a ledger, so the money flow is easy to track.
+A simple and practical backend project for managing user accounts, processing money transfers, and keeping a clear record of every debit and credit using Node.js, Express, MongoDB, and JWT authentication.
 
 Live API: https://backend-ledger-system.onrender.com/
+Swagger Docs: https://backend-ledger-system.onrender.com/api-docs
 
-Swagger docs: https://backend-ledger-system.onrender.com/api-docs
-
-Postman collections:
-- System User setup: https://documenter.getpostman.com/view/56055617/2sBY4QsevU
+Postman Collections:
+- System User Setup: https://documenter.getpostman.com/view/56055617/2sBY4QsevU
 - User A: https://documenter.getpostman.com/view/56055617/2sBY4QsevV
 - User B: https://documenter.getpostman.com/view/56055617/2sBY4QsevX
 
-## What this project does
+---
 
-This project lets a user:
-- register and log in
-- create accounts
-- send money from one account to another
-- check account balance
-- see transfer activity through the ledger
+## 1. Project Overview
 
-It is a small ledger-style backend. It is not a full banking app.
+This project is a backend ledger system that shows how money movement can be handled in a clear and safe way. It allows users to register, log in, create accounts, transfer money, and check balances based on the recorded ledger history.
 
-## Why this project exists
+Unlike a simple system that just stores one balance number, this project saves each debit and credit as a ledger entry, so the full transaction history is visible and easier to understand.
 
-The main idea is to keep money movement clear and easy to follow. The app does not only store one balance value. It stores each money movement as a ledger entry.
+---
 
-## How the app works
+## 2. Problem Statement
 
-A request comes in through Express. The route sends it to a controller. The controller uses a model or service to read or write data in MongoDB. The app also checks auth, request data, and token rules before it allows an action.
+Many simple systems only store one balance value and do not show how that balance changed over time. This project solves that by keeping a full record of every debit and credit, so the current balance can be built from the history.
 
-The balance for an account is not stored as one fixed field. It is calculated from the ledger each time.
+---
 
-## What the project returns
+## 3. Core Features
 
-The API returns JSON responses for things like:
-- login and registration result
-- created accounts
-- account balance
-- transfer success or failure
-- transaction status
+### User Management
+- Secure user registration and login
+- JWT-based authentication
+- Logout with token invalidation
+- Support for both cookie-based and header-based auth
 
-The app also sends emails for registration and transfer events when the email setup is ready.
+### Account Management
+- Create accounts linked to a specific user
+- Fetch all accounts belonging to a user
+- Retrieve balances dynamically from ledger records
 
-## Tech stack
+### Transaction Management
+- Transfer funds between active accounts
+- Prevent duplicate transfers with idempotency keys
+- Support initial fund injection for system-level operations
+- Ensure atomic debit/credit processing with MongoDB transactions
+
+### Security & Reliability
+- Password hashing using bcryptjs
+- Request validation using Zod
+- HTTP security hardening with Helmet
+- Rate limiting on auth endpoints
+- Token blacklist handling on logout
+
+### Auditability
+- Every transaction generates ledger records
+- Balance is derived from historical ledger entries
+- Financial activity can be traced end-to-end
+
+---
+
+## 4. Tech Stack
 
 ### Backend
 - Node.js
-- Express
-- JWT
+- Express.js
+- MongoDB
+- Mongoose
+- JSON Web Token (JWT)
 - bcryptjs
 - cookie-parser
 - helmet
 - express-rate-limit
 - zod
-
-### Database
-- MongoDB
-- Mongoose
-
-### Tools
-- Swagger UI
-- Swagger JSDoc
+- swagger-jsdoc
+- swagger-ui-express
 - nodemailer
 - dotenv
 - nodemon
+
+### Deployment / API Access
+- Render
+- Swagger UI
 - Postman
 
-## Basic architecture
+---
 
-The app is built in layers.
+## 5. Architecture Overview
 
-Client -> Express app -> Routes -> Controllers -> Services / Models -> MongoDB
+The project follows a layered backend architecture:
 
-Main layers:
-- Routes define the API endpoints.
-- Controllers handle the request and response.
-- Middleware checks auth, validation, and token rules.
-- Models define the data structure in MongoDB.
-- Services hold shared logic like balance lookup and email sending.
-- Config connects to the database and sets up Swagger.
+```text
+Client / Postman / Swagger UI
+        │
+        ▼
+Express App
+        │
+        ├── Routes
+        │     ├── Auth Routes
+        │     ├── Account Routes
+        │     └── Transaction Routes
+        │
+        ├── Middleware
+        │     ├── Authentication
+        │     ├── Validation
+        │     └── Rate Limiting
+        │
+        ├── Controllers
+        │     ├── Auth Controller
+        │     ├── Account Controller
+        │     └── Transaction Controller
+        │
+        ├── Services
+        │     ├── Account Balance Service
+        │     └── Email Service
+        │
+        └── Models
+              ├── User
+              ├── Account
+              ├── Transaction
+              ├── Ledger
+              └── Blacklisted Token
 
-## Main flow
+MongoDB Atlas / Local MongoDB
+```
 
-1. A user signs up or logs in.
-2. The server creates a JWT and sends it back.
-3. The user creates one or more accounts.
-4. The user sends money to another account.
-5. The server checks the sender balance from the ledger.
-6. The server writes debit and credit ledger entries.
+---
+
+## 6. System Design
+
+### Request Flow
+
+1. A client sends a request to an Express route.
+2. Middleware validates the request and checks authentication.
+3. The controller handles business logic.
+4. The service/model layer interacts with MongoDB.
+5. The response is sent back as JSON.
+
+### Transfer Flow
+
+1. The user sends a transfer request.
+2. The system validates the request and idempotency key.
+3. It checks account ownership and account status.
+4. It starts a MongoDB session and transaction.
+5. It computes the sender balance from ledger records.
+6. If funds are sufficient, it creates a debit and credit ledger entry.
 7. The transaction is marked complete.
-8. The user gets a response and an email notification.
+8. An email notification is sent.
 
-## Transfer flow
+---
 
-This is the flow used for a money transfer:
+## 7. Database Design
 
-1. The request comes in through the transfer route.
-2. The server checks that the sender account belongs to the logged-in user.
-3. It checks that both accounts exist.
-4. It checks the idempotency key.
-5. It checks that both accounts are active.
-6. It starts a MongoDB session and runs the transfer inside a transaction.
-7. It reads the sender balance from the ledger.
-8. If the balance is not enough, the transfer stops.
-9. If the balance is enough, it creates a transaction record.
-10. It writes a debit ledger entry for the sender.
-11. It waits a short time before the credit step.
-12. It writes a credit ledger entry for the receiver.
-13. It marks the transaction as complete.
-14. It sends a success email.
+The application uses MongoDB with Mongoose schemas.
 
-## Database design
+### Collections / Models
 
-The project uses MongoDB with Mongoose models.
+#### User
+Stores user identity and credentials.
+- email
+- name
+- password
+- timestamps
 
-- User stores email, name, password, and the system-user flag.
-- Account stores the user link, status, currency, and lock version.
-- Transaction stores fromAccount, toAccount, amount, status, and idempotency key.
-- Ledger stores debit and credit history for each account.
-- Token blacklist stores logged-out tokens so they cannot be reused.
+#### Account
+Represents a financial account linked to a user.
+- user
+- status
+- currency
+- lockVersion
+- timestamps
 
-## Balance design
+#### Transaction
+Stores transfer events and guarantees idempotency.
+- fromAccount
+- toAccount
+- amount
+- status
+- idempotencyKey
+- timestamps
 
-This is the main design choice in the project.
+#### Ledger
+Stores immutable financial history for each account.
+- account
+- transaction
+- type (DEBIT/CREDIT)
+- amount
+- timestamps
 
-The account balance is calculated from ledger entries each time. The app adds all credit rows and subtracts all debit rows for that account.
+#### Blacklist Token
+Stores tokens that were invalidated on logout.
+- token
 
-## API endpoints
+---
 
-### Auth
-- POST /api/auth/register
-- POST /api/auth/login
-- POST /api/auth/logout
+## 8. Balance Design
+
+A key part of this project is that the balance is not stored as one fixed value on the account.
+
+Instead, the current balance is calculated from the ledger:
+
+- all credit entries are added
+- all debit entries are subtracted
+
+This design helps keep the full transaction history and makes the balance easier to understand and verify.
+
+---
+
+## 9. API Endpoints
+
+### Authentication
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/auth/register | Register a new user |
+| POST | /api/auth/login | Login and receive a JWT |
+| POST | /api/auth/logout | Logout and invalidate token |
 
 ### Accounts
-- POST /api/accounts
-- GET /api/accounts
-- GET /api/accounts/balance/:accountId
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/accounts | Create a new account |
+| GET | /api/accounts | Get all accounts for the logged-in user |
+| GET | /api/accounts/balance/:accountId | Get current balance for an account |
 
 ### Transactions
-- POST /api/transactions
-- POST /api/transactions/system/initial-funds
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/transactions | Transfer money between accounts |
+| POST | /api/transactions/system/initial-funds | Add initial funds to an account |
 
 ### Docs
-- GET /
-- GET /api-docs
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | / | Redirects to Swagger UI |
+| GET | /api-docs | Swagger API documentation |
 
-## Extra details from the code
+---
 
-A few things are worth noting:
-- Swagger is served at /api-docs, and the root route redirects there.
-- Auth tokens can come from a cookie named token or from the Authorization header.
-- Logout blacklists the current token and clears the cookie.
-- Auth routes are rate limited to 10 requests in 15 minutes.
-- Ledger entries are immutable after they are created.
-- Accounts can be ACTIVE, FROZEN, or CLOSED, and the default currency is INR.
-- Transfers use MongoDB transactions so debit and credit steps are handled together.
-- Transfer requests use an idempotency key to avoid repeated work.
+## 10. Folder Structure
 
-## How to run locally
+```text
+backend---ledger/
+├── server.js
+├── package.json
+├── README.md
+├── PROJECT_DETAILS.md
+├── src/
+│   ├── app.js
+│   ├── config/
+│   │   ├── constants.js
+│   │   ├── db.config.js
+│   │   └── swagger.config.js
+│   ├── controllers/
+│   │   ├── auth.controller.js
+│   │   ├── account.controller.js
+│   │   └── transaction.controller.js
+│   ├── middleware/
+│   │   ├── auth.middleware.js
+│   │   └── validate.middleware.js
+│   ├── models/
+│   │   ├── account.model.js
+│   │   ├── blackList.model.js
+│   │   ├── ledger.model.js
+│   │   ├── transaction.model.js
+│   │   └── user.model.js
+│   ├── routes/
+│   │   ├── account.routes.js
+│   │   ├── auth.routes.js
+│   │   └── transaction.routes.js
+│   └── services/
+│       ├── account.service.js
+│       └── email.service.js
+```
 
-1. Install dependencies.
-   npm install
+---
 
-2. Create a .env file with these values:
-   - PORT=8080
-   - MONGO_URI=your MongoDB connection string
-   - JWT_SECRET=your secret key
-   - CLIENT_ID=your Gmail OAuth client ID
-   - CLIENT_SECRET=your Gmail OAuth client secret
-   - REFRESH_TOKEN=your Gmail OAuth refresh token
-   - EMAIL_USER=your Gmail address
-   - NODE_ENV=development (optional)
+## 11. How to Run Locally
 
-3. Start the server.
-   - npm run dev
-   - or npm start
+### Prerequisites
+- Node.js installed
+- MongoDB running locally or a MongoDB Atlas URI
 
-The app uses port 8080 by default if PORT is not set.
+### Install dependencies
+```bash
+npm install
+```
 
-## Folder structure and file details
+### Environment Variables
+Create a .env file with values like:
 
-- server.js
-  Starts the server and connects the app to MongoDB.
+```env
+PORT=8080
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+CLIENT_ID=your_gmail_client_id
+CLIENT_SECRET=your_gmail_client_secret
+REFRESH_TOKEN=your_gmail_refresh_token
+EMAIL_USER=your_email_address
+NODE_ENV=development
+```
 
-- src/app.js
-  Creates the Express app, adds middleware, mounts routes, and sets up Swagger.
+### Start the server
+```bash
+npm run dev
+```
 
-- src/config/constants.js
-  Holds shared status values like PENDING, COMPLETED, FAILED, and REVERSED.
+Or:
 
-- src/config/db.config.js
-  Connects the backend to MongoDB.
+```bash
+npm start
+```
 
-- src/config/swagger.config.js
-  Sets up the Swagger documentation.
+---
 
-- src/controllers/auth.controller.js
-  Handles user registration, login, and logout.
+## 12. Example API Flow
 
-- src/controllers/account.controller.js
-  Handles account creation and balance requests.
-
-- src/controllers/transaction.controller.js
-  Handles money transfers and initial funds transfers.
-
-- src/middleware/auth.middleware.js
-  Checks JWT tokens and blocks blacklisted tokens. It also checks if the user is a system user.
-
-- src/middleware/validate.middleware.js
-  Validates request bodies using Zod.
-
-- src/models/user.model.js
-  Stores user data and hashes passwords before saving.
-
-- src/models/account.model.js
-  Stores account data and contains the logic to calculate account balance from the ledger.
-
-- src/models/ledger.model.js
-  Stores debit and credit history. These entries are made immutable.
-
-- src/models/transaction.model.js
-  Stores transfer records and the idempotency key.
-
-- src/models/blackList.model.js
-  Stores tokens that were logged out.
-
-- src/routes/auth.routes.js
-  Defines login, register, and logout endpoints.
-
-- src/routes/account.routes.js
-  Defines account creation and account balance endpoints.
-
-- src/routes/transaction.routes.js
-  Defines transfer endpoints.
-
-- src/services/account.service.js
-  Shares the logic for getting account balance.
-
-- src/services/email.service.js
-  Sends emails for registration and transfer events.
-
-## How to test the API
-
-You can test the API with Swagger or Postman.
-
-### 1. Register a user
-
-POST /api/auth/register
-
-Body:
+### Register a user
 ```json
+POST /api/auth/register
 {
   "email": "user@example.com",
   "password": "12345678",
@@ -259,34 +324,25 @@ Body:
 }
 ```
 
-### 2. Login
-
-POST /api/auth/login
-
-Body:
+### Login
 ```json
+POST /api/auth/login
 {
   "email": "user@example.com",
   "password": "12345678"
 }
 ```
 
-### 3. Create an account
-
-POST /api/accounts
-
-Headers:
-- Authorization: Bearer <token>
-
-### 4. Create an initial funds transfer
-
-POST /api/transactions/system/initial-funds
-
-Headers:
-- Authorization: Bearer <token>
-
-Body:
+### Create an account
 ```json
+POST /api/accounts
+Authorization: Bearer <token>
+```
+
+### Create initial funds
+```json
+POST /api/transactions/system/initial-funds
+Authorization: Bearer <token>
 {
   "toAccount": "<account_id>",
   "amount": 500,
@@ -294,15 +350,10 @@ Body:
 }
 ```
 
-### 5. Send money to another account
-
-POST /api/transactions
-
-Headers:
-- Authorization: Bearer <token>
-
-Body:
+### Transfer money
 ```json
+POST /api/transactions
+Authorization: Bearer <token>
 {
   "fromAccount": "<sender_account_id>",
   "toAccount": "<receiver_account_id>",
@@ -311,43 +362,59 @@ Body:
 }
 ```
 
-### 6. Check balance
-
+### Check balance
+```http
 GET /api/accounts/balance/:accountId
+Authorization: Bearer <token>
+```
 
-Headers:
-- Authorization: Bearer <token>
+---
 
-## Testing
+## 13. Why This Project Stands Out
 
-There are no automated tests in the repository right now.
+This project shows important backend skills, including:
+- building APIs with Express and Node.js
+- secure login and authentication flow
+- MongoDB database design
+- safe transaction handling for money movement
+- ledger-based accounting
+- handling duplicate requests with idempotency keys
+- API documentation with Swagger
+- clear separation of routes, controllers, services, and models
 
-You can test the app manually with:
-- Swagger at /api-docs
-- Postman using the routes above
-- a local MongoDB instance and the .env values shown above
+It is a practical example of a backend system built with real-world reliability in mind.
 
-## Known limitations
+---
 
-- This is a backend ledger service, not a full banking dashboard.
-- The balance is calculated from the ledger, which is the main design choice.
-- The app uses MongoDB transactions for transfer safety.
-- There is no full transaction history page or ledger history page yet.
-- The email service depends on Gmail OAuth values in the environment.
+## 14. Current Limitations
 
-## Future improvements
+The current version is a solid backend prototype, but it still has some gaps:
+- no frontend dashboard yet
+- no full transaction history page
+- no full ledger history endpoint
+- no automated test suite yet
+- email features depend on proper environment setup
+
+---
+
+## 15. Future Improvements
 
 Possible next steps:
-- add transaction history endpoints
-- add ledger history endpoints
-- add more test coverage
-- add a frontend dashboard
-- add a better refund or reversal flow
+- add transaction history APIs
+- add ledger history APIs
+- add unit and integration tests
+- build a frontend dashboard
+- support refunds and reversals
+- improve logging and monitoring
 
-## License
+---
+
+## 16. License
 
 This project is licensed under ISC.
 
-## Contact
+---
 
-Author: Raghuveer Kumawat
+## 17. Author
+
+Raghuveer Kumawat
