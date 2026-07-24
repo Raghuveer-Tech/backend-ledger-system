@@ -9,15 +9,16 @@ const swaggerOptions = {
       description: "A double-entry ledger backend with idempotent transfers, immutable ledger entries, and race-condition-safe concurrent transactions.",
     },
     servers: [
-      {
-        url: "https://backend-ledger-system.onrender.com/",
-        description: "Production server",
-      },
-      {
-        url: `http://localhost:${process.env.PORT || 8080}`,
-        description: "Local development server",
-      }
-    ],
+    process.env.NODE_ENV === "production"
+      ? {
+          url: "https://backend-ledger-system.onrender.com/",
+          description: "Production server",
+        }
+      : {
+          url: `http://localhost:${process.env.PORT || 8080}`,
+          description: "Local development server",
+        }
+      ],
     components: {
       securitySchemes: {
         bearerAuth: {
